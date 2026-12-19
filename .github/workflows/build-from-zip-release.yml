@@ -2,8 +2,8 @@ name: Build APK from zip
 
 # Repo root should contain only waveline.zip and this file
 # (.github/workflows/build-from-zip.yml).
-# Every push that changes waveline.zip (or this workflow) unpacks the zip
-# and builds an installable APK.
+# Every push that changes waveline.zip (or this workflow) unpacks the zip,
+# builds an installable APK and publishes it under Releases ("latest").
 on:
   push:
     paths:
@@ -11,8 +11,9 @@ on:
       - ".github/workflows/build-from-zip.yml"
   workflow_dispatch:
 
+# "write" is needed so the workflow can create a release.
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -102,13 +103,28 @@ jobs:
         run: |
           ./gradlew --no-daemon --stacktrace -Dorg.gradle.jvmargs="-Xmx3g" :app:assembleDebug
 
-      - name: Upload APK
+      - name: Upload APK (artifact)
         uses: actions/upload-artifact@v4
         with:
           name: Waveline-apk
           path: ${{ steps.unpack.outputs.root }}/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 30
+
+      # Publishes the APK under the repo's Releases tab. Each build replaces
+      # the previous "latest" release, so there is always one download link.
+      - name: Publish to Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          APK=$(ls "${{ steps.unpack.outputs.root }}"/app/build/outputs/apk/debug/*.apk | head -n 1)
+          cp "$APK" Waveline.apk
+          gh release delete latest --cleanup-tag --yes || true
+          gh release create latest Waveline.apk \
+            --target "${{ github.sha }}" \
+            --title "Waveline (latest build)" \
+            --notes "Built from run #${{ github.run_number }}"
 
       - name: Upload build reports (on failure)
         if: failure()
