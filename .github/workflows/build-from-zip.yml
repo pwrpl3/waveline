@@ -41,8 +41,14 @@ jobs:
         with:
           python-version: "3.13"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      # The runner image already ships an Android SDK. The android-actions/setup-android action
+      # fails on it ("Failed to find package 'tools'"), so just accept licenses and make sure
+      # the platform AGP needs is present.
+      - name: Prepare Android SDK
+        run: |
+          SDKMANAGER=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | head -n 1)
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" || true
 
       - name: Python unit tests
         working-directory: ${{ steps.unpack.outputs.root }}
