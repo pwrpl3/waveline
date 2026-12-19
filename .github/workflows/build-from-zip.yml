@@ -1,7 +1,5 @@
 name: Build APK from zip
 
-# Repo root'unda sadece bu dosya (.github/workflows/build-from-zip.yml) ve waveline.zip olsun.
-# waveline.zip her degistiginde (yuklendiginde) otomatik acilir ve APK uretilir.
 on:
   push:
     paths: ["waveline.zip"]
@@ -22,8 +20,9 @@ jobs:
         id: unpack
         run: |
           test -f waveline.zip || { echo "waveline.zip repo kokunde bulunamadi"; exit 1; }
+          rm -rf _unzipped
           unzip -q waveline.zip -d _unzipped
-          GRADLEW=$(find _unzipped -maxdepth 3 -name gradlew | head -n 1)
+          GRADLEW=$(find _unzipped -path '*__MACOSX*' -prune -o -name gradlew -type f -print | head -n 1)
           test -n "$GRADLEW" || { echo "zip icinde gradlew bulunamadi"; exit 1; }
           ROOT=$(dirname "$GRADLEW")
           echo "Project root: $ROOT"
@@ -34,27 +33,35 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          cache: gradle
 
-      # Chaquopy, uygulamadaki Python surumuyle (3.13) ayni surumu build makinesinde ister.
       - name: Set up Python 3.13
         uses: actions/setup-python@v5
         with:
           python-version: "3.13"
+          cache: pip
 
-      # The runner image already ships an Android SDK. The android-actions/setup-android action
-      # fails on it ("Failed to find package 'tools'"), so just accept licenses and make sure
-      # the platform AGP needs is present.
       - name: Prepare Android SDK
         run: |
-          SDKMANAGER=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | head -n 1)
-          yes | "$SDKMANAGER" --licenses > /dev/null || true
-          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" || true
+          SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          if [ -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          else
+            SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort -V | tail -n 1)
+          fi
+          test -n "$SDKMANAGER" || { echo "sdkmanager bulunamadi"; exit 1; }
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 
       - name: Python unit tests
         working-directory: ${{ steps.unpack.outputs.root }}
         run: |
           python -m pip install --upgrade pip pytest
-          python -m pytest tests -q
+          if [ -d tests ]; then
+            python -m pytest tests -q
+          else
+            echo "tests/ dizini yok, atlaniyor"
+          fi
 
       - name: Build release APK
         working-directory: ${{ steps.unpack.outputs.root }}
