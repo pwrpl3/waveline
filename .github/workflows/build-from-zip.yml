@@ -1,0 +1,71 @@
+name: Build APK from zip
+
+# Repo root'unda sadece bu dosya (.github/workflows/build-from-zip.yml) ve waveline.zip olsun.
+# waveline.zip her degistiginde (yuklendiginde) otomatik acilir ve APK uretilir.
+on:
+  push:
+    paths: ["waveline.zip"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Unpack waveline.zip
+        id: unpack
+        run: |
+          test -f waveline.zip || { echo "waveline.zip repo kokunde bulunamadi"; exit 1; }
+          unzip -q waveline.zip -d _unzipped
+          GRADLEW=$(find _unzipped -maxdepth 3 -name gradlew | head -n 1)
+          test -n "$GRADLEW" || { echo "zip icinde gradlew bulunamadi"; exit 1; }
+          ROOT=$(dirname "$GRADLEW")
+          echo "Project root: $ROOT"
+          echo "root=$ROOT" >> "$GITHUB_OUTPUT"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # Chaquopy, uygulamadaki Python surumuyle (3.13) ayni surumu build makinesinde ister.
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      # The runner image already ships an Android SDK. The android-actions/setup-android action
+      # fails on it ("Failed to find package 'tools'"), so just accept licenses and make sure
+      # the platform AGP needs is present.
+      - name: Prepare Android SDK
+        run: |
+          SDKMANAGER=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | head -n 1)
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" || true
+
+      - name: Python unit tests
+        working-directory: ${{ steps.unpack.outputs.root }}
+        run: |
+          python -m pip install --upgrade pip pytest
+          python -m pytest tests -q
+
+      - name: Build release APK
+        working-directory: ${{ steps.unpack.outputs.root }}
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon --stacktrace :app:testReleaseUnitTest :app:assembleRelease
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Waveline-apk
+          path: ${{ steps.unpack.outputs.root }}/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 30
