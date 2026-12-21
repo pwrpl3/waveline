@@ -42,6 +42,39 @@ jobs:
       - name: Check out
         uses: actions/checkout@v4
 
+      # The Gradle project is normally the repository root. This step also copes with
+      #   * the project sitting in a sub-folder (e.g. the unzipped "waveline" folder was pushed), and
+      #   * a repository that only holds a .zip of the project (e.g. Waveline.zip uploaded as-is):
+      #     the zip is unpacked on the runner (into _source/) and built from there.
+      - name: Find the project folder (unpacking a zip if needed)
+        id: project
+        run: |
+          set -euo pipefail
+          find_gradlew() { find "$1" -maxdepth 4 -name gradlew -not -path '*/.git/*' | sort | sed -n 1p; }
+
+          gradlew=$(find_gradlew .)
+          if [ -z "$gradlew" ]; then
+            mapfile -t zips < <(find . -maxdepth 2 -iname '*.zip' -not -path './.git/*' | sort)
+            for zip in "${zips[@]}"; do
+              if unzip -Z1 "$zip" | grep -E '(^|/)gradlew$' > /dev/null; then
+                echo "No project files in the repository, unpacking: $zip"
+                mkdir -p _source
+                unzip -q -o "$zip" -d _source
+                gradlew=$(find_gradlew _source)
+                break
+              fi
+            done
+          fi
+
+          if [ -z "$gradlew" ]; then
+            echo "::error::No Gradle project found: no gradlew in the repository and no .zip containing one. Repository root:"
+            ls -la
+            exit 1
+          fi
+          dir=$(dirname "$gradlew")
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+          echo "Project folder: $dir"
+
       - name: Work out the version
         id: version
         env:
@@ -122,13 +155,19 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Python unit tests (yt-dlp bridge)
+        working-directory: ${{ steps.project.outputs.dir }}
         run: |
+          if [ ! -d tests ]; then
+            echo "::warning::No tests/ folder next to gradlew, skipping the Python tests."
+            exit 0
+          fi
           python -m pip install --upgrade pip pytest
           python -m pytest tests -q
 
       # versionCode must go up with every build or Android refuses to update the installed app,
       # so it is the run number. versionName is the release version (or dev-<sha> for plain builds).
       - name: Kotlin unit tests + build release APK
+        working-directory: ${{ steps.project.outputs.dir }}
         env:
           VERSION: ${{ steps.version.outputs.version }}
           RUN_NUMBER: ${{ github.run_number }}
@@ -139,6 +178,7 @@ jobs:
             :app:testReleaseUnitTest :app:assembleRelease
 
       - name: Name the APK and write its checksum
+        working-directory: ${{ steps.project.outputs.dir }}
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
@@ -151,7 +191,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Waveline-apk
-          path: dist/*
+          path: ${{ steps.project.outputs.dir }}/dist/*
           if-no-files-found: error
           retention-days: 30
 
