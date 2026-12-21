@@ -96,8 +96,12 @@ jobs:
         with:
           python-version: "3.13"
 
+      # v3 asked sdkmanager for the long-removed "tools" package and failed; v4 no longer does.
+      # GitHub's runners already ship an Android SDK, so this step only adds license acceptance and
+      # platform-tools. If it ever breaks again the build can still go on with the preinstalled SDK.
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        continue-on-error: true
 
       - name: Set up Gradle (with dependency cache)
         uses: gradle/actions/setup-gradle@v4
