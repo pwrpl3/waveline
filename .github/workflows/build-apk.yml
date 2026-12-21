@@ -154,6 +154,32 @@ jobs:
             echo "WAVELINE_KEY_PASSWORD=$KEY_PASSWORD"
           } >> "$GITHUB_ENV"
 
+      # Optional: put your own copy of "SF Pro Display Bold" (SF-Pro-Display-Bold.otf) anywhere in the
+      # repository (e.g. next to the zip) and it is copied into the app's assets here. Inter-Bold.ttf also
+      # works. Without a font file the app simply uses the system font. See the README about the SF licence.
+      - name: Add the custom font (optional)
+        working-directory: ${{ steps.project.outputs.dir }}
+        run: |
+          set -euo pipefail
+          dest="app/src/main/assets/fonts"
+          mapfile -t files < <(find "$GITHUB_WORKSPACE" -type f \( -iname '*.otf' -o -iname '*.ttf' \) -not -path '*/.git/*' | sort)
+          chosen=""
+          for wanted in sfprodisplaybold.otf sfprodisplaybold.ttf interbold.ttf interbold.otf; do
+            for f in "${files[@]}"; do
+              norm=$(basename "$f" | tr -d ' _-' | tr '[:upper:]' '[:lower:]')
+              if [ "$norm" = "$wanted" ]; then chosen="$f"; break 2; fi
+            done
+          done
+          if [ -z "$chosen" ]; then
+            echo "No SF-Pro-Display-Bold / Inter-Bold font file found; the app will use the system font."
+            exit 0
+          fi
+          mkdir -p "$dest"
+          if [ "$(realpath "$chosen")" != "$(realpath -m "$dest/$(basename "$chosen")")" ]; then
+            cp "$chosen" "$dest/"
+          fi
+          echo "Using font: $(basename "$chosen")"
+
       - name: Python unit tests (yt-dlp bridge)
         working-directory: ${{ steps.project.outputs.dir }}
         run: |
