@@ -34,12 +34,13 @@ class NavStateTest {
     @Test fun backStackSurvivesEncodeDecode() {
         val nav = NavState()
             .push(Route.Playlist("id-1"))
+            .push(Route.Settings)
             .select(MainTab.Search).push(Route.Artist("beyonce"))
             .select(MainTab.Library).push(Route.Liked).push(Route.Album("beyonce/lemonade"))
         val back = NavState.decode(nav.encode())
         assertEquals(MainTab.Library, back.tab)
         assertEquals(listOf<Route>(Route.Liked, Route.Album("beyonce/lemonade")), back.stack)
-        assertEquals(listOf<Route>(Route.Playlist("id-1")), back.select(MainTab.Home).stack)
+        assertEquals(listOf<Route>(Route.Playlist("id-1"), Route.Settings), back.select(MainTab.Home).stack)
         assertEquals(listOf<Route>(Route.Artist("beyonce")), back.select(MainTab.Search).stack)
     }
 

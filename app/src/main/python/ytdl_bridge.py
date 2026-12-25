@@ -615,7 +615,7 @@ def _skip_live(info, incomplete=False):
     return "live" if info.get("is_live") else None
 
 
-def fetch_audio(video_id, out_dir):
+def fetch_audio(video_id, out_dir, audio_format=None):
     """Fetch one video's audio into a temporary folder, for listening without saving it.
 
     The player can't open YouTube's audio URL by itself (the server refuses it), so this goes through
@@ -626,10 +626,13 @@ def fetch_audio(video_id, out_dir):
     try:
         yt = _import_ytdlp()
         os.makedirs(out_dir, exist_ok=True)
+        extra = {"match_filter": _skip_live}
+        if audio_format and str(audio_format).strip():
+            extra["format"] = str(audio_format).strip()
 
         def attempt(extractor_args):
             _, path = _run_once(yt, video_url(video_id), out_dir, _Silent(), extractor_args,
-                                cancellable=False, extra={"match_filter": _skip_live})
+                                cancellable=False, extra=extra)
             return path
 
         return json.dumps({"ok": True, "file": _with_clients(attempt)})
@@ -734,7 +737,7 @@ def _run_once(yt, target, out_dir, listener, extractor_args, cancellable=True, e
     return info, path
 
 
-def download(query, out_dir, listener):
+def download(query, out_dir, listener, audio_format=None):
     """Download best audio for a search query or URL. Returns a JSON string."""
     _cancel.clear()
     if not (query or "").strip():
@@ -753,6 +756,7 @@ def download(query, out_dir, listener):
         return json.dumps({"ok": False, "error": "yt-dlp could not be loaded: %s" % _short_error(exc)})
 
     os.makedirs(out_dir, exist_ok=True)
+    extra = {"format": str(audio_format).strip()} if audio_format and str(audio_format).strip() else None
     # Every YouTube link form (youtu.be included) has been normalised above, so this check is reliable.
     attempts = YOUTUBE_CLIENT_ATTEMPTS if kind in ("video", "search") else [None]
     errors = []
@@ -760,7 +764,7 @@ def download(query, out_dir, listener):
         if _asked_to_stop(listener):
             return json.dumps({"ok": False, "cancelled": True, "error": "Download cancelled."})
         try:
-            info, path = _run_once(yt, target, out_dir, listener, extractor_args)
+            info, path = _run_once(yt, target, out_dir, listener, extractor_args, extra=extra)
             meta = normalise_metadata(info)
             stem = os.path.splitext(os.path.basename(path))[0]
             duration = info.get("duration")

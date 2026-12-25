@@ -12,7 +12,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.waveline.ui.MainScreen
 import com.example.waveline.ui.PlayerViewModel
 import com.example.waveline.ui.WavelineTheme
@@ -28,7 +30,8 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) handleShareIntent(intent)
 
         setContent {
-            WavelineTheme {
+            val ui by viewModel.ui.collectAsStateWithLifecycle()
+            WavelineTheme(font = ui.settings.font) {
                 // Android 13+: the media notification needs the runtime notification permission.
                 val notificationPermission = rememberLauncherForActivityResult(
                     ActivityResultContracts.RequestPermission(),

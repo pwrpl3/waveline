@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -97,6 +98,9 @@ fun HomeScreen(ui: PlayerUi, index: LibraryIndex, actions: AppActions) {
                 )
                 IconButton(onClick = { actions.openDownload("") }) {
                     Icon(Icons.Rounded.Add, contentDescription = "Download music", tint = Color.White)
+                }
+                IconButton(onClick = { actions.navigate(Route.Settings) }) {
+                    Icon(Icons.Rounded.Settings, contentDescription = "Settings", tint = Color.White)
                 }
             }
         }

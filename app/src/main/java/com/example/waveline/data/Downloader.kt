@@ -56,6 +56,9 @@ class Downloader(private val context: Context, private val paths: AppPaths) {
     private val startLock = Any()
     @Volatile private var module: PyObject? = null
 
+    /** yt-dlp format selector used for downloads and temporary listening streams. */
+    @Volatile var audioFormat: String = AudioQuality.M4A.ytdlpFormat
+
     /** Songs fetched for listening only. Kept out of the library; emptied when playback shuts down. */
     private val listenCache = File(context.cacheDir, "listen")
     private val fetchLocks = ConcurrentHashMap<String, Any>()
@@ -101,7 +104,7 @@ class Downloader(private val context: Context, private val paths: AppPaths) {
                         runCatching { mod.callAttr("cancel") }
                     }
                     try {
-                        mod.callAttr("download", query, paths.music.absolutePath, listener).toString()
+                        mod.callAttr("download", query, paths.music.absolutePath, listener, audioFormat).toString()
                     } finally {
                         watchdog.cancel()
                     }
@@ -141,7 +144,7 @@ class Downloader(private val context: Context, private val paths: AppPaths) {
             if (System.currentTimeMillis() - at < ERROR_CACHE_MS) throw error
         }
         try {
-            val file = File(callBridge("fetch_audio", videoId, listenCache.absolutePath).getString("file"))
+            val file = File(callBridge("fetch_audio", videoId, listenCache.absolutePath, audioFormat).getString("file"))
             file.setLastModified(System.currentTimeMillis()) // yt-dlp stamps the upload date
             streamErrors.remove(videoId)
             trimListenCache()
@@ -165,7 +168,11 @@ class Downloader(private val context: Context, private val paths: AppPaths) {
 
     fun clearListenCache() {
         listenCache.deleteRecursively()
+        streamErrors.clear()
     }
+
+    fun listenCacheSizeBytes(): Long =
+        listenCache.walkTopDown().filter { it.isFile }.sumOf { it.length() }
 
     fun streamError(videoId: String): String? = streamErrors[videoId]?.second?.message
 

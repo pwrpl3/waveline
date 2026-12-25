@@ -13,17 +13,20 @@ sealed interface Route {
     data object Liked : Route
     data class Artist(val key: String) : Route
     data class Album(val key: String) : Route
+    data object Settings : Route
 
     fun encode(): String = when (this) {
         is Playlist -> "playlist:$id"
         is Liked -> "liked"
         is Artist -> "artist:$key"
         is Album -> "album:$key"
+        is Settings -> "settings"
     }
 
     companion object {
         fun decode(text: String): Route? = when {
             text == "liked" -> Liked
+            text == "settings" -> Settings
             text.startsWith("playlist:") -> Playlist(text.removePrefix("playlist:"))
             text.startsWith("artist:") -> Artist(text.removePrefix("artist:"))
             text.startsWith("album:") -> Album(text.removePrefix("album:"))

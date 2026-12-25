@@ -316,6 +316,7 @@ private fun ScreenFor(tab: MainTab, route: Route?, ui: PlayerUi, index: LibraryI
         is Route.Liked -> LikedSongsScreen(ui, actions)
         is Route.Artist -> ArtistScreen(route.key, ui, index, actions)
         is Route.Album -> AlbumScreen(route.key, ui, index, actions)
+        is Route.Settings -> SettingsScreen(ui, actions)
     }
 }
 

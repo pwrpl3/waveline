@@ -11,6 +11,11 @@ import com.example.waveline.data.FontChoice
  * assets/fonts/, otherwise null and the system font is used. The font file is used as it is, so
  * every text weight in the app renders in that one (bold) face.
  */
+fun hasCustomFont(context: Context): Boolean {
+    val files = runCatching { context.applicationContext.assets.list("fonts")?.toList() }.getOrNull().orEmpty()
+    return FontChoice.choose(files) != null
+}
+
 fun loadMainFont(context: Context): FontFamily? {
     val assets = context.applicationContext.assets
     val files = runCatching { assets.list("fonts")?.toList() }.getOrNull().orEmpty()

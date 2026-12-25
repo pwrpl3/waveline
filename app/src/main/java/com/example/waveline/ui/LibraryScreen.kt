@@ -18,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -105,6 +106,9 @@ fun LibraryScreen(ui: PlayerUi, index: LibraryIndex, actions: AppActions) {
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f),
             )
+            IconButton(onClick = { actions.navigate(Route.Settings) }) {
+                Icon(Icons.Rounded.Settings, contentDescription = "Settings", tint = Color.White)
+            }
             Box {
                 IconButton(onClick = { addMenu = true }) {
                     Icon(Icons.Rounded.Add, contentDescription = "Create or add", tint = Color.White)

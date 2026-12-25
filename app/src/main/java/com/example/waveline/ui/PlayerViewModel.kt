@@ -22,8 +22,12 @@ import com.example.waveline.QueueExtras
 import com.example.waveline.SleepState
 import com.example.waveline.StreamResolver
 import com.example.waveline.WavelineApp
+import com.example.waveline.data.AppFont
+import com.example.waveline.data.AppSettings
+import com.example.waveline.data.AudioQuality
 import com.example.waveline.data.BackupArchive
 import com.example.waveline.data.BackupException
+import com.example.waveline.data.StorageStats
 import com.example.waveline.data.DownloadException
 import com.example.waveline.data.DownloadItem
 import com.example.waveline.data.DownloadList
@@ -149,6 +153,8 @@ data class PlayerUi(
     val preparing: Set<String> = emptySet(),
     /** The options listed in the add-music sheet, separate from the Search tab's. */
     val downloadSearch: OnlineSearchUi = OnlineSearchUi(),
+    val settings: AppSettings = AppSettings(),
+    val storage: StorageStats = StorageStats(),
 ) {
     /** Lyrics timing offset of the current song. Each song keeps its own. */
     val syncDelayMs: Int get() = current?.let { userData.lyricDelay(it.id) } ?: 0
@@ -160,7 +166,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     private val prefs = application.getSharedPreferences("waveline", 0)
     private val random = Random.Default
 
-    private val _ui = MutableStateFlow(PlayerUi())
+    private val _ui = MutableStateFlow(PlayerUi(settings = loadSettings()))
     val ui: StateFlow<PlayerUi> = _ui.asStateFlow()
 
     /** Kept separate from [ui]: it changes ~30x/second and only a few leaf composables read it. */
@@ -218,6 +224,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     init {
+        app.downloader.audioFormat = _ui.value.settings.audioQuality.ytdlpFormat
         viewModelScope.launch {
             val tracks = withContext(Dispatchers.IO) { app.library.load() }
             val userData = withContext(Dispatchers.IO) { app.userData.load() }
@@ -569,7 +576,11 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         val contextIds = context?.filter { it in byId }
         val userQueued = upcomingUserQueue(c)
         val alreadyPlaced = (contextIds.orEmpty() + userQueued).toSet() + seed.id
-        val similar = similarSongs(seed, alreadyPlaced, INITIAL_TAIL, queuedHistory = emptyList())
+        val similar = if (_ui.value.settings.autoplaySimilar) {
+            similarSongs(seed, alreadyPlaced, INITIAL_TAIL, queuedHistory = emptyList())
+        } else {
+            emptyList()
+        }
 
         val plan = QueuePlanner.planStart(
             seedId = seed.id,
@@ -651,7 +662,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
      * small library cycles instead of running dry.
      */
     private fun topUpAutoplayIfNeeded(c: MediaController, current: Track?) {
-        if (current == null || autoplayPaused) return
+        if (current == null || autoplayPaused || !_ui.value.settings.autoplaySimilar) return
         if (c.repeatMode != Player.REPEAT_MODE_OFF || c.hasNextMediaItem()) return
         val key = "${c.currentMediaItemIndex}:${c.mediaItemCount}:${current.id}"
         if (key == topUpKey) return
@@ -1576,9 +1587,73 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         _playlistImport.value = ImportUi()
     }
 
+    // ------------------------------------------------------------------------------------
+    // Settings & cache management
+    // ------------------------------------------------------------------------------------
+
+    private fun loadSettings(): AppSettings = AppSettings(
+        font = AppFont.fromKey(prefs.getString(PREF_FONT, null)),
+        audioQuality = AudioQuality.fromKey(prefs.getString(PREF_AUDIO_QUALITY, null)),
+        autoplaySimilar = prefs.getBoolean(PREF_AUTOPLAY_SIMILAR, true),
+    )
+
+    fun setFont(font: AppFont) {
+        prefs.edit().putString(PREF_FONT, font.key).apply()
+        _ui.update { it.copy(settings = it.settings.copy(font = font)) }
+    }
+
+    fun setAudioQuality(quality: AudioQuality) {
+        prefs.edit().putString(PREF_AUDIO_QUALITY, quality.key).apply()
+        app.downloader.audioFormat = quality.ytdlpFormat
+        _ui.update { it.copy(settings = it.settings.copy(audioQuality = quality)) }
+    }
+
+    fun setAutoplaySimilar(enabled: Boolean) {
+        prefs.edit().putBoolean(PREF_AUTOPLAY_SIMILAR, enabled).apply()
+        _ui.update { it.copy(settings = it.settings.copy(autoplaySimilar = enabled)) }
+    }
+
+    fun refreshStorageStats() {
+        viewModelScope.launch {
+            val stats = withContext(Dispatchers.IO) {
+                StorageStats(
+                    listenCacheBytes = app.downloader.listenCacheSizeBytes(),
+                    lyricsCacheBytes = dirSizeBytes(app.paths.lyrics),
+                    waveformCacheBytes = dirSizeBytes(app.paths.waveforms),
+                    searchHistoryCount = _ui.value.userData.searches.size,
+                )
+            }
+            _ui.update { it.copy(storage = stats) }
+        }
+    }
+
+    fun clearListenCache() {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { app.downloader.clearListenCache() }
+            refreshStorageStats()
+            postMessage("Cleared listen cache")
+        }
+    }
+
+    fun clearLyricsCache() {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                app.paths.lyrics.listFiles()?.forEach { it.delete() }
+            }
+            refreshStorageStats()
+            postMessage("Cleared lyrics cache")
+        }
+    }
+
+    private fun dirSizeBytes(dir: java.io.File): Long =
+        dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+
     private companion object {
         const val PREF_LAST_TRACK = "last_track_id"
         const val PREF_SHUFFLE = "shuffle"
+        const val PREF_FONT = "font"
+        const val PREF_AUDIO_QUALITY = "audio_quality"
+        const val PREF_AUTOPLAY_SIMILAR = "autoplay_similar"
         const val YOUTUBE_ID_PREFIX = "Youtube-"
         const val MAX_SKIPS = 3
         const val COVER_MAX_PX = 1200

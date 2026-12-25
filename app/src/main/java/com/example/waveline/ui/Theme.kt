@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import com.example.waveline.data.AppFont
 
 object WaveColors {
     val Background = Color(0xFF0B0B0D)
@@ -29,11 +30,16 @@ object WaveColors {
 }
 
 @Composable
-fun WavelineTheme(content: @Composable () -> Unit) {
-    // SF Pro Display Bold (or Inter Bold) if a copy was added to assets/fonts, else the system font.
+fun WavelineTheme(font: AppFont = AppFont.SF_PRO, content: @Composable () -> Unit) {
+    // SF Pro Display Bold (or Inter Bold) if a copy was added to assets/fonts and selected, else the system font.
     val context = LocalContext.current
-    val typography = remember(context) {
-        loadMainFont(context)?.let { Typography().withFontFamily(it) } ?: Typography()
+    val customFamily = remember(context) { loadMainFont(context) }
+    val typography = remember(font, customFamily) {
+        if (font == AppFont.SF_PRO && customFamily != null) {
+            Typography().withFontFamily(customFamily)
+        } else {
+            Typography()
+        }
     }
     MaterialTheme(
         typography = typography,
