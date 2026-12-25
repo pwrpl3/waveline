@@ -17,34 +17,37 @@ enum class AudioQuality(
     val subtitle: String,
     val ytdlpFormat: String,
 ) {
+    OPUS(
+        key = "opus",
+        label = "Best quality (Opus)",
+        subtitle = "Recommended — highest quality (-f ba)",
+        ytdlpFormat = "ba",
+    ),
     M4A(
         key = "m4a",
-        label = "Best M4A / AAC",
-        subtitle = "Recommended — widest compatibility",
+        label = "M4A / AAC",
+        subtitle = "Wide compatibility",
         ytdlpFormat = "bestaudio[ext=m4a]/bestaudio[acodec^=mp4a]/bestaudio/best",
-    ),
-    BEST(
-        key = "best",
-        label = "Best quality (any format)",
-        subtitle = "Highest bitrate available (Opus / WebM / M4A)",
-        ytdlpFormat = "bestaudio/best",
     ),
     DATA_SAVER(
         key = "data_saver",
         label = "Data saver (~128 kbps)",
         subtitle = "Smaller files and faster downloads",
-        ytdlpFormat = "bestaudio[abr<=128][ext=m4a]/bestaudio[abr<=128]/bestaudio[ext=m4a]/bestaudio/best",
+        ytdlpFormat = "bestaudio[abr<=128]/bestaudio/best",
     );
 
     companion object {
-        fun fromKey(key: String?): AudioQuality = entries.firstOrNull { it.key == key } ?: M4A
+        fun fromKey(key: String?): AudioQuality = when (key) {
+            "best", "opus" -> OPUS
+            else -> entries.firstOrNull { it.key == key } ?: OPUS
+        }
     }
 }
 
 /** User-configurable app preferences persisted in SharedPreferences. */
 data class AppSettings(
     val font: AppFont = AppFont.SF_PRO,
-    val audioQuality: AudioQuality = AudioQuality.M4A,
+    val audioQuality: AudioQuality = AudioQuality.OPUS,
     val autoplaySimilar: Boolean = true,
 )
 

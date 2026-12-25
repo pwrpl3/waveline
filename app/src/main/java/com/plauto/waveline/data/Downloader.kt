@@ -57,7 +57,7 @@ class Downloader(private val context: Context, private val paths: AppPaths) {
     @Volatile private var module: PyObject? = null
 
     /** yt-dlp format selector used for downloads and temporary listening streams. */
-    @Volatile var audioFormat: String = AudioQuality.M4A.ytdlpFormat
+    @Volatile var audioFormat: String = AudioQuality.OPUS.ytdlpFormat
 
     /** Songs fetched for listening only. Kept out of the library; emptied when playback shuts down. */
     private val listenCache = File(context.cacheDir, "listen")

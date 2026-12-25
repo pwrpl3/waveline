@@ -36,8 +36,8 @@ _update_root = None
 SOCKET_TIMEOUT = 20
 UA = "Waveline/1.0 (+https://github.com)"
 
-# Preference order: AAC in an m4a container, any AAC, any audio-only stream, then whatever exists.
-AUDIO_FORMAT = "bestaudio[ext=m4a]/bestaudio[acodec^=mp4a]/bestaudio/best"
+# Best audio-only stream (Opus preferred when available); Media3 plays opus/m4a natively.
+AUDIO_FORMAT = "ba"
 
 # android_vr does not need a JavaScript runtime or a PO token for most videos, which matters
 # because Android cannot run Deno/Node. The later entries are fall-backs for videos it can't see.
