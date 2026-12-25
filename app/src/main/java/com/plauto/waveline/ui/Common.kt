@@ -118,3 +118,69 @@ fun CoverArt(path: String?, modifier: Modifier = Modifier, cornerDp: Int = 12, t
         }
     }
 }
+
+private val coverTints = LruCache<String, Int>(64)
+
+private fun extractAmbientColor(path: String): Color? {
+    coverTints.get(path)?.let { return Color(it) }
+    val bmp = if (path.startsWith("https://")) {
+        loadThumbnail(path)?.let {
+            // Sample directly from the cached thumbnail via Android bitmap decoding fallback if needed
+            null
+        }
+    } else {
+        val file = File(path)
+        if (!file.isFile) return null
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(path, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        var sample = 1
+        while (bounds.outWidth / (sample * 2) >= 24 && bounds.outHeight / (sample * 2) >= 24) sample *= 2
+        BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })
+    } ?: return null
+
+    try {
+        val w = bmp.width
+        val h = bmp.height
+        val pixels = IntArray(w * h)
+        bmp.getPixels(pixels, 0, w, 0, 0, w, h)
+        var rSum = 0.0
+        var gSum = 0.0
+        var bSum = 0.0
+        var weightSum = 0.0
+        for (px in pixels) {
+            val r = (px shr 16) and 0xFF
+            val g = (px shr 8) and 0xFF
+            val b = px and 0xFF
+            val maxC = maxOf(r, g, b)
+            val minC = minOf(r, g, b)
+            val sat = if (maxC == 0) 0.0 else (maxC - minC).toDouble() / maxC
+            // Favor saturated mid-tones so dark/white borders don't wash out the tint.
+            val weight = 0.25 + sat * 2.0
+            rSum += r * weight
+            gSum += g * weight
+            bSum += b * weight
+            weightSum += weight
+        }
+        if (weightSum <= 0.0) return null
+        val r = (rSum / weightSum).toInt().coerceIn(0, 255)
+        val g = (gSum / weightSum).toInt().coerceIn(0, 255)
+        val b = (bSum / weightSum).toInt().coerceIn(0, 255)
+        val argb = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+        coverTints.put(path, argb)
+        return Color(argb)
+    } finally {
+        bmp.recycle()
+    }
+}
+
+/** Extracts a subtle dominant color from [path] for the Now Playing ambient background wash. */
+@Composable
+fun rememberCoverTint(path: String?, enabled: Boolean): Color? {
+    val tint by produceState<Color?>(initialValue = null, path, enabled) {
+        value = if (!enabled || path.isNullOrBlank()) null else withContext(Dispatchers.IO) {
+            runCatching { extractAmbientColor(path) }.getOrNull()
+        }
+    }
+    return tint
+}

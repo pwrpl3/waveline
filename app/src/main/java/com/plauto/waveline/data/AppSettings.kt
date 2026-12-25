@@ -10,6 +10,40 @@ enum class AppFont(val key: String, val label: String) {
     }
 }
 
+/** Accent color palette for buttons, active states, likes, and highlights. */
+enum class AccentColor(val key: String, val label: String, val argb: Long, val darkOnAccent: Boolean = false) {
+    ROSE("rose", "Rose", 0xFFFA586A),
+    VIOLET("violet", "Violet", 0xFF9B6BFF),
+    OCEAN("ocean", "Ocean", 0xFF3B9EFF),
+    EMERALD("emerald", "Emerald", 0xFF2FD48F, darkOnAccent = true),
+    AMBER("amber", "Amber", 0xFFF5A623, darkOnAccent = true),
+    MONOCHROME("monochrome", "Mono", 0xFFFFFFFF, darkOnAccent = true);
+
+    companion object {
+        fun fromKey(key: String?): AccentColor = entries.firstOrNull { it.key == key } ?: ROSE
+    }
+}
+
+/** Background darkness mode. */
+enum class BackgroundTheme(val key: String, val label: String, val subtitle: String) {
+    MATTE_DARK("matte", "Matte Dark", "Subtle charcoal gradient"),
+    AMOLED("amoled", "Pure Black (AMOLED)", "True black background for OLED screens");
+
+    companion object {
+        fun fromKey(key: String?): BackgroundTheme = entries.firstOrNull { it.key == key } ?: MATTE_DARK
+    }
+}
+
+/** Horizontal alignment of lyrics in the Now Playing screen. */
+enum class LyricsAlign(val key: String, val label: String) {
+    LEFT("left", "Left"),
+    CENTER("center", "Centered");
+
+    companion object {
+        fun fromKey(key: String?): LyricsAlign = entries.firstOrNull { it.key == key } ?: LEFT
+    }
+}
+
 /** Audio format / quality preset passed to yt-dlp for downloads and streaming. */
 enum class AudioQuality(
     val key: String,
@@ -47,6 +81,11 @@ enum class AudioQuality(
 /** User-configurable app preferences persisted in SharedPreferences. */
 data class AppSettings(
     val font: AppFont = AppFont.SF_PRO,
+    val accent: AccentColor = AccentColor.ROSE,
+    val theme: BackgroundTheme = BackgroundTheme.MATTE_DARK,
+    val lyricsAlign: LyricsAlign = LyricsAlign.LEFT,
+    val ambientPlayerBg: Boolean = false,
+    val waveformAnimation: Boolean = true,
     val audioQuality: AudioQuality = AudioQuality.OPUS,
     val autoplaySimilar: Boolean = true,
 )

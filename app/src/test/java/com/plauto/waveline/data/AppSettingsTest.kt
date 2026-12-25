@@ -1,6 +1,7 @@
 package com.plauto.waveline.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -12,6 +13,26 @@ class AppSettingsTest {
         }
         assertEquals(AppFont.SF_PRO, AppFont.fromKey(null))
         assertEquals(AppFont.SF_PRO, AppFont.fromKey("unknown"))
+    }
+
+    @Test fun appearanceEnumsRoundTripAndFallback() {
+        for (accent in AccentColor.entries) {
+            assertEquals(accent, AccentColor.fromKey(accent.key))
+        }
+        assertEquals(AccentColor.ROSE, AccentColor.fromKey(null))
+        assertEquals(AccentColor.ROSE, AccentColor.fromKey("invalid"))
+
+        for (theme in BackgroundTheme.entries) {
+            assertEquals(theme, BackgroundTheme.fromKey(theme.key))
+        }
+        assertEquals(BackgroundTheme.MATTE_DARK, BackgroundTheme.fromKey(null))
+        assertEquals(BackgroundTheme.MATTE_DARK, BackgroundTheme.fromKey("invalid"))
+
+        for (align in LyricsAlign.entries) {
+            assertEquals(align, LyricsAlign.fromKey(align.key))
+        }
+        assertEquals(LyricsAlign.LEFT, LyricsAlign.fromKey(null))
+        assertEquals(LyricsAlign.LEFT, LyricsAlign.fromKey("invalid"))
     }
 
     @Test fun audioQualityKeyRoundTripsAndFallsBackToOpus() {
@@ -28,6 +49,11 @@ class AppSettingsTest {
     @Test fun defaultsMatchExpectedInitialBehavior() {
         val defaults = AppSettings()
         assertEquals(AppFont.SF_PRO, defaults.font)
+        assertEquals(AccentColor.ROSE, defaults.accent)
+        assertEquals(BackgroundTheme.MATTE_DARK, defaults.theme)
+        assertEquals(LyricsAlign.LEFT, defaults.lyricsAlign)
+        assertFalse(defaults.ambientPlayerBg)
+        assertTrue(defaults.waveformAnimation)
         assertEquals(AudioQuality.OPUS, defaults.audioQuality)
         assertTrue(defaults.autoplaySimilar)
     }

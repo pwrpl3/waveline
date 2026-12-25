@@ -57,6 +57,7 @@ import com.plauto.waveline.data.LrcParser
 import com.plauto.waveline.data.LyricLine
 import com.plauto.waveline.data.Lyrics
 import com.plauto.waveline.data.LyricsState
+import com.plauto.waveline.data.LyricsAlign
 import com.plauto.waveline.data.SyncDelay
 import com.plauto.waveline.data.Track
 
@@ -72,6 +73,7 @@ fun LyricsPanel(
     onSyncLine: (positionMs: Long, lineTimeMs: Long) -> Unit,
     modifier: Modifier = Modifier,
     delayMs: Int = 0,
+    align: LyricsAlign = LyricsAlign.LEFT,
 ) {
     Box(modifier = modifier) {
         when (state) {
@@ -118,8 +120,8 @@ fun LyricsPanel(
                         lyrics.instrumental && !lyrics.hasSynced && lyrics.plain == null -> CenterMessage {
                             Text("\u266A Instrumental", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
                         }
-                        lyrics.hasSynced -> SyncedLyrics(lyrics.synced, position, fontSize, delayMs, onSeek, onSyncLine)
-                        else -> PlainLyrics(lyrics, fontSize)
+                        lyrics.hasSynced -> SyncedLyrics(lyrics.synced, position, fontSize, delayMs, align, onSeek, onSyncLine)
+                        else -> PlainLyrics(lyrics, fontSize, align)
                     }
                 }
             }
@@ -153,6 +155,7 @@ private fun SyncedLyrics(
     position: State<Long>,
     fontSize: TextUnit,
     delayMs: Int,
+    align: LyricsAlign,
     onSeek: (Long) -> Unit,
     onSyncLine: (positionMs: Long, lineTimeMs: Long) -> Unit,
 ) {
@@ -195,6 +198,7 @@ private fun SyncedLyrics(
                     index = index,
                     active = active,
                     fontSize = fontSize,
+                    align = align,
                     position = position,
                     onTap = { onSeek(SyncDelay.seekTarget(line.timeMs, delayMs)) },
                     onSungNow = { pressedAt -> onSyncLine(pressedAt, line.timeMs) },
@@ -211,6 +215,7 @@ private fun LyricRow(
     index: Int,
     active: Int,
     fontSize: TextUnit,
+    align: LyricsAlign,
     position: State<Long>,
     onTap: () -> Unit,
     onSungNow: (positionMs: Long) -> Unit,
@@ -226,6 +231,7 @@ private fun LyricRow(
     }
     val alphaValue by animateFloatAsState(targetAlpha, tween(400), label = "lyricAlpha")
     val scaleValue by animateFloatAsState(if (isActive) 1f else 0.93f, tween(400), label = "lyricScale")
+    val centered = align == LyricsAlign.CENTER
 
     Text(
         text = text.ifBlank { "\u266A" },
@@ -233,6 +239,7 @@ private fun LyricRow(
         fontSize = fontSize,
         lineHeight = fontSize * 1.18f,
         fontWeight = FontWeight.Bold,
+        textAlign = if (centered) TextAlign.Center else TextAlign.Start,
         modifier = Modifier
             .fillMaxWidth()
             .pointerInput(position) {
@@ -262,14 +269,15 @@ private fun LyricRow(
                 alpha = alphaValue
                 scaleX = scaleValue
                 scaleY = scaleValue
-                transformOrigin = TransformOrigin(0f, 0.5f)
+                transformOrigin = TransformOrigin(if (centered) 0.5f else 0f, 0.5f)
             },
     )
 }
 
 @Composable
-private fun PlainLyrics(lyrics: Lyrics, fontSize: TextUnit) {
+private fun PlainLyrics(lyrics: Lyrics, fontSize: TextUnit, align: LyricsAlign) {
     val lines = remember(lyrics) { lyrics.plainLines }
+    val textAlign = if (align == LyricsAlign.CENTER) TextAlign.Center else TextAlign.Start
     LazyColumn(
         contentPadding = PaddingValues(top = 12.dp, bottom = 48.dp),
         modifier = Modifier.fillMaxSize().fadingEdges(),
@@ -280,7 +288,8 @@ private fun PlainLyrics(lyrics: Lyrics, fontSize: TextUnit) {
                 color = MaterialTheme.colorScheme.primary,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+                textAlign = textAlign,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp),
             )
         }
         itemsIndexed(lines) { _, line ->
@@ -290,6 +299,7 @@ private fun PlainLyrics(lyrics: Lyrics, fontSize: TextUnit) {
                 fontSize = fontSize * 0.72f,
                 lineHeight = fontSize * 0.72f * 1.3f,
                 fontWeight = FontWeight.SemiBold,
+                textAlign = textAlign,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 3.dp),
             )
         }

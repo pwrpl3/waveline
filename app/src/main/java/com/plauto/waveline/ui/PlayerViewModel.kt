@@ -22,11 +22,14 @@ import com.plauto.waveline.QueueExtras
 import com.plauto.waveline.SleepState
 import com.plauto.waveline.StreamResolver
 import com.plauto.waveline.WavelineApp
+import com.plauto.waveline.data.AccentColor
 import com.plauto.waveline.data.AppFont
 import com.plauto.waveline.data.AppSettings
 import com.plauto.waveline.data.AudioQuality
+import com.plauto.waveline.data.BackgroundTheme
 import com.plauto.waveline.data.BackupArchive
 import com.plauto.waveline.data.BackupException
+import com.plauto.waveline.data.LyricsAlign
 import com.plauto.waveline.data.StorageStats
 import com.plauto.waveline.data.DownloadException
 import com.plauto.waveline.data.DownloadItem
@@ -1614,6 +1617,11 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     private fun loadSettings(): AppSettings = AppSettings(
         font = AppFont.fromKey(prefs.getString(PREF_FONT, null)),
+        accent = AccentColor.fromKey(prefs.getString(PREF_ACCENT, null)),
+        theme = BackgroundTheme.fromKey(prefs.getString(PREF_THEME, null)),
+        lyricsAlign = LyricsAlign.fromKey(prefs.getString(PREF_LYRICS_ALIGN, null)),
+        ambientPlayerBg = prefs.getBoolean(PREF_AMBIENT_BG, false),
+        waveformAnimation = prefs.getBoolean(PREF_WAVEFORM_ANIM, true),
         audioQuality = AudioQuality.fromKey(prefs.getString(PREF_AUDIO_QUALITY, null)),
         autoplaySimilar = prefs.getBoolean(PREF_AUTOPLAY_SIMILAR, true),
     )
@@ -1621,6 +1629,31 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     fun setFont(font: AppFont) {
         prefs.edit().putString(PREF_FONT, font.key).apply()
         _ui.update { it.copy(settings = it.settings.copy(font = font)) }
+    }
+
+    fun setAccent(accent: AccentColor) {
+        prefs.edit().putString(PREF_ACCENT, accent.key).apply()
+        _ui.update { it.copy(settings = it.settings.copy(accent = accent)) }
+    }
+
+    fun setTheme(theme: BackgroundTheme) {
+        prefs.edit().putString(PREF_THEME, theme.key).apply()
+        _ui.update { it.copy(settings = it.settings.copy(theme = theme)) }
+    }
+
+    fun setLyricsAlign(align: LyricsAlign) {
+        prefs.edit().putString(PREF_LYRICS_ALIGN, align.key).apply()
+        _ui.update { it.copy(settings = it.settings.copy(lyricsAlign = align)) }
+    }
+
+    fun setAmbientPlayerBg(enabled: Boolean) {
+        prefs.edit().putBoolean(PREF_AMBIENT_BG, enabled).apply()
+        _ui.update { it.copy(settings = it.settings.copy(ambientPlayerBg = enabled)) }
+    }
+
+    fun setWaveformAnimation(enabled: Boolean) {
+        prefs.edit().putBoolean(PREF_WAVEFORM_ANIM, enabled).apply()
+        _ui.update { it.copy(settings = it.settings.copy(waveformAnimation = enabled)) }
     }
 
     fun setAudioQuality(quality: AudioQuality) {
@@ -1690,6 +1723,11 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         const val PREF_LAST_TRACK = "last_track_id"
         const val PREF_SHUFFLE = "shuffle"
         const val PREF_FONT = "font"
+        const val PREF_ACCENT = "accent_color"
+        const val PREF_THEME = "background_theme"
+        const val PREF_LYRICS_ALIGN = "lyrics_align"
+        const val PREF_AMBIENT_BG = "ambient_player_bg"
+        const val PREF_WAVEFORM_ANIM = "waveform_animation"
         const val PREF_AUDIO_QUALITY = "audio_quality"
         const val PREF_AUTOPLAY_SIMILAR = "autoplay_similar"
         const val YOUTUBE_ID_PREFIX = "Youtube-"

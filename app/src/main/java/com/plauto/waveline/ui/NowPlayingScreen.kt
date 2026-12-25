@@ -100,10 +100,22 @@ fun NowPlayingScreen(ui: PlayerUi, position: State<Long>, actions: PlayerActions
         onDispose { view.keepScreenOn = false }
     }
 
+    val coverTint = rememberCoverTint(ui.current?.coverPath, enabled = ui.settings.ambientPlayerBg)
+    val targetTop = if (coverTint != null) {
+        androidx.compose.ui.graphics.lerp(WaveColors.BackgroundTop, coverTint, 0.38f)
+    } else {
+        WaveColors.BackgroundTop
+    }
+    val bgTop by androidx.compose.animation.animateColorAsState(
+        targetValue = targetTop,
+        animationSpec = androidx.compose.animation.core.tween(600),
+        label = "playerAmbientBg",
+    )
+
     Box(
         Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(WaveColors.BackgroundTop, WaveColors.Background))),
+            .background(Brush.verticalGradient(listOf(bgTop, WaveColors.Background))),
     ) {
         BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             val wide = maxWidth >= 640.dp // tablets, and phones held in landscape
@@ -210,6 +222,7 @@ private fun WideLayout(ui: PlayerUi, position: State<Long>, actions: PlayerActio
             onSyncLine = actions.onSyncLine,
             modifier = Modifier.weight(0.58f).fillMaxHeight(),
             delayMs = ui.syncDelayMs,
+            align = ui.settings.lyricsAlign,
         )
     }
 }
@@ -236,6 +249,7 @@ private fun PortraitLayout(ui: PlayerUi, position: State<Long>, actions: PlayerA
             onSyncLine = actions.onSyncLine,
             modifier = Modifier.weight(1f).fillMaxWidth(),
             delayMs = ui.syncDelayMs,
+            align = ui.settings.lyricsAlign,
         )
         TransportRow(ui, actions, Modifier.fillMaxWidth())
     }
@@ -278,6 +292,7 @@ private fun WaveformBlock(ui: PlayerUi, position: State<Long>, actions: PlayerAc
             isPlaying = ui.isPlaying,
             onSeek = actions.onSeek,
             modifier = waveModifier.fillMaxWidth(),
+            animate = ui.settings.waveformAnimation,
             onScrubPreview = { scrubMs = it },
         )
         TimeRow(position, ui.durationMs, scrubMs)

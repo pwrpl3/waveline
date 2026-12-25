@@ -33,9 +33,16 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) handleShareIntent(intent)
 
         setContent {
-            val fontFlow = remember(viewModel) { viewModel.ui.map { it.settings.font }.distinctUntilChanged() }
-            val font by fontFlow.collectAsStateWithLifecycle(initialValue = viewModel.ui.value.settings.font)
-            WavelineTheme(font = font) {
+            val initial = viewModel.ui.value.settings
+            val themeFlow = remember(viewModel) {
+                viewModel.ui
+                    .map { Triple(it.settings.font, it.settings.accent, it.settings.theme) }
+                    .distinctUntilChanged()
+            }
+            val (font, accent, theme) = themeFlow.collectAsStateWithLifecycle(
+                initialValue = Triple(initial.font, initial.accent, initial.theme),
+            ).value
+            WavelineTheme(font = font, accent = accent, theme = theme) {
                 // Android 13+: the media notification needs the runtime notification permission.
                 val notificationPermission = rememberLauncherForActivityResult(
                     ActivityResultContracts.RequestPermission(),

@@ -1,8 +1,10 @@
 package com.plauto.waveline.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -39,8 +42,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.plauto.waveline.BuildConfig
+import com.plauto.waveline.data.AccentColor
 import com.plauto.waveline.data.AppFont
 import com.plauto.waveline.data.AudioQuality
+import com.plauto.waveline.data.BackgroundTheme
+import com.plauto.waveline.data.LyricsAlign
 import java.util.Locale
 
 @Composable
@@ -81,6 +87,68 @@ fun SettingsScreen(ui: PlayerUi, actions: AppActions) {
         ) {
             item(key = "appearance") {
                 SettingsSection("Appearance") {
+                    SettingsSubheader("Accent color")
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        AccentColor.entries.forEach { preset ->
+                            val selected = settings.accent == preset
+                            val swatch = Color(preset.argb)
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable { vm.setAccent(preset) }
+                                    .padding(horizontal = 4.dp, vertical = 4.dp),
+                            ) {
+                                Box(
+                                    Modifier
+                                        .size(34.dp)
+                                        .clip(CircleShape)
+                                        .background(swatch)
+                                        .then(
+                                            if (selected) Modifier.border(2.dp, Color.White, CircleShape)
+                                            else Modifier,
+                                        ),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    if (selected) {
+                                        Icon(
+                                            Icons.Rounded.Check,
+                                            contentDescription = preset.label,
+                                            tint = if (preset.darkOnAccent) Color.Black else Color.White,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    preset.label,
+                                    color = if (selected) Color.White else WaveColors.TextSecondary,
+                                    fontSize = 11.sp,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                )
+                            }
+                        }
+                    }
+
+                    SettingsDivider()
+                    SettingsSubheader("Background theme")
+                    BackgroundTheme.entries.forEachIndexed { index, option ->
+                        if (index > 0) SettingsDivider()
+                        SettingsOptionRow(
+                            title = option.label,
+                            subtitle = option.subtitle,
+                            selected = settings.theme == option,
+                            onClick = { vm.setTheme(option) },
+                        )
+                    }
+
+                    SettingsDivider()
+                    SettingsSubheader("Font")
                     AppFont.entries.forEachIndexed { index, option ->
                         if (index > 0) SettingsDivider()
                         val subtitle = when (option) {
@@ -98,6 +166,51 @@ fun SettingsScreen(ui: PlayerUi, actions: AppActions) {
                             onClick = { vm.setFont(option) },
                         )
                     }
+
+                    SettingsDivider()
+                    SettingsSubheader("Lyrics alignment")
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        LyricsAlign.entries.forEach { option ->
+                            val selected = settings.lyricsAlign == option
+                            Box(
+                                Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (selected) WaveColors.Accent else WaveColors.SurfaceHigh)
+                                    .clickable { vm.setLyricsAlign(option) }
+                                    .padding(vertical = 10.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    option.label,
+                                    color = if (selected && settings.accent.darkOnAccent) Color.Black else Color.White,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
+                        }
+                    }
+
+                    SettingsDivider()
+                    SettingsToggleRow(
+                        title = "Ambient player background",
+                        subtitle = "Tint the Now Playing backdrop using the current cover art",
+                        checked = settings.ambientPlayerBg,
+                        onCheckedChange = vm::setAmbientPlayerBg,
+                    )
+
+                    SettingsDivider()
+                    SettingsToggleRow(
+                        title = "Waveform animation",
+                        subtitle = "Animate the waveform bars near the playhead while playing",
+                        checked = settings.waveformAnimation,
+                        onCheckedChange = vm::setWaveformAnimation,
+                    )
                 }
             }
 
@@ -314,6 +427,49 @@ private fun SettingsDivider() {
         modifier = Modifier.padding(horizontal = 16.dp),
         color = WaveColors.Divider,
     )
+}
+
+@Composable
+private fun SettingsSubheader(text: String) {
+    Text(
+        text,
+        color = WaveColors.TextSecondary,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 2.dp),
+    )
+}
+
+@Composable
+private fun SettingsToggleRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!checked) }
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+            Text(subtitle, color = WaveColors.TextSecondary, fontSize = 13.sp)
+        }
+        Spacer(Modifier.width(12.dp))
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Color.White,
+                checkedTrackColor = WaveColors.Accent,
+                uncheckedThumbColor = WaveColors.TextSecondary,
+                uncheckedTrackColor = WaveColors.SurfaceHigh,
+            ),
+        )
+    }
 }
 
 @Composable

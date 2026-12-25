@@ -60,23 +60,25 @@ fun WaveformView(
     isPlaying: Boolean,
     onSeek: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    animate: Boolean = true,
     onScrubPreview: (Long?) -> Unit = {},
 ) {
     val loading = peaks == null
     val base = remember(peaks, seed) { peaks ?: syntheticPeaks(seed) }
     val seek by rememberUpdatedState(onSeek)
     val scrubPreview by rememberUpdatedState(onScrubPreview)
+    val shouldAnimate = loading || (isPlaying && animate)
 
     val phase = remember { Animatable(0f) }
-    LaunchedEffect(isPlaying, loading) {
-        if (isPlaying || loading) {
+    LaunchedEffect(shouldAnimate) {
+        if (shouldAnimate) {
             while (true) {
                 phase.snapTo(0f)
                 phase.animateTo((2 * PI).toFloat(), tween(1800, easing = LinearEasing))
             }
         }
     }
-    val energy by animateFloatAsState(if (isPlaying || loading) 1f else 0f, tween(600), label = "waveEnergy")
+    val energy by animateFloatAsState(if (shouldAnimate) 1f else 0f, tween(600), label = "waveEnergy")
     var dragFraction by remember { mutableStateOf<Float?>(null) }
 
     Canvas(

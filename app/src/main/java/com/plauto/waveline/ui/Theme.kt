@@ -4,17 +4,28 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import com.plauto.waveline.data.AccentColor
 import com.plauto.waveline.data.AppFont
+import com.plauto.waveline.data.BackgroundTheme
 
 object WaveColors {
-    val Background = Color(0xFF0B0B0D)
-    val BackgroundTop = Color(0xFF1A1A20)
-    val Surface = Color(0xFF17171B)
-    val SurfaceHigh = Color(0xFF222228)
-    val Accent = Color(0xFFFA586A)
+    var Background by mutableStateOf(Color(0xFF0B0B0D))
+        internal set
+    var BackgroundTop by mutableStateOf(Color(0xFF1A1A20))
+        internal set
+    var Surface by mutableStateOf(Color(0xFF17171B))
+        internal set
+    var SurfaceHigh by mutableStateOf(Color(0xFF222228))
+        internal set
+    var Accent by mutableStateOf(Color(AccentColor.ROSE.argb))
+        internal set
+
     val TextSecondary = Color(0x99FFFFFF)
     val Divider = Color(0x14FFFFFF)
 
@@ -30,7 +41,25 @@ object WaveColors {
 }
 
 @Composable
-fun WavelineTheme(font: AppFont = AppFont.SF_PRO, content: @Composable () -> Unit) {
+fun WavelineTheme(
+    font: AppFont = AppFont.SF_PRO,
+    accent: AccentColor = AccentColor.ROSE,
+    theme: BackgroundTheme = BackgroundTheme.MATTE_DARK,
+    content: @Composable () -> Unit,
+) {
+    WaveColors.Accent = Color(accent.argb)
+    if (theme == BackgroundTheme.AMOLED) {
+        WaveColors.Background = Color(0xFF000000)
+        WaveColors.BackgroundTop = Color(0xFF000000)
+        WaveColors.Surface = Color(0xFF0D0D10)
+        WaveColors.SurfaceHigh = Color(0xFF18181D)
+    } else {
+        WaveColors.Background = Color(0xFF0B0B0D)
+        WaveColors.BackgroundTop = Color(0xFF1A1A20)
+        WaveColors.Surface = Color(0xFF17171B)
+        WaveColors.SurfaceHigh = Color(0xFF222228)
+    }
+
     // SF Pro Display Bold (or Inter Bold) if a copy was added to assets/fonts and selected, else the system font.
     val context = LocalContext.current
     val customFamily = remember(context) { loadMainFont(context) }
@@ -45,7 +74,7 @@ fun WavelineTheme(font: AppFont = AppFont.SF_PRO, content: @Composable () -> Uni
         typography = typography,
         colorScheme = darkColorScheme(
             primary = WaveColors.Accent,
-            onPrimary = Color.White,
+            onPrimary = if (accent.darkOnAccent) Color.Black else Color.White,
             background = WaveColors.Background,
             onBackground = Color.White,
             surface = WaveColors.Surface,
