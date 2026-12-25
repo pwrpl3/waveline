@@ -162,6 +162,9 @@ fun PlaylistScreen(id: String, ui: PlayerUi, actions: AppActions) {
     val byId = remember(ui.library) { ui.library.associateBy { it.id } }
     val tracks = remember(playlist.trackIds, byId) { playlist.trackIds.mapNotNull { byId[it] } }
     val ids = remember(tracks) { tracks.map { it.id } }
+    val positions = remember(playlist.trackIds) {
+        playlist.trackIds.withIndex().associate { (i, id) -> id to i }
+    }
     var menuOpen by remember { mutableStateOf(false) }
     val source = PlaySource(PlaySource.Kind.Playlist, playlist.id, playlist.name)
 
@@ -216,9 +219,6 @@ fun PlaylistScreen(id: String, ui: PlayerUi, actions: AppActions) {
                 }
             }
         } else {
-            val positions = remember(playlist.trackIds) {
-                playlist.trackIds.withIndex().associate { (i, id) -> id to i }
-            }
             items(order, key = { it.id }) { track ->
                 ReorderableItem(reorder, key = track.id) { dragging ->
                     TrackRow(
