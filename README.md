@@ -1,8 +1,6 @@
 # Waveline
 
-Android music downloader + full-screen synced-lyrics player with an animated waveform
-(Apple Music / iPadOS "Now Playing" look: matte dark, waveform and time on the left, huge
-scrolling lyrics on the right, queue controls at the bottom).
+Android music downloader + full-screen synced-lyrics player with an animated waveform.
 
 * **Download**: type a song name or paste a link -> audio (m4a/AAC preferred) + title/artist/duration via **yt-dlp**. YouTube downloads get the official cover from iTunes or Deezer when the song clearly matches, otherwise the video thumbnail.
 * **Lyrics**: [LRCLIB](https://lrclib.net) synced `.lrc` first, plain lyrics as fallback, cached on disk, "no lyrics" state with retry.
