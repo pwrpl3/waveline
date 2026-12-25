@@ -159,6 +159,12 @@ jobs:
       # works. Without a font file the app simply uses the system font. See the README about the SF licence.
       - name: Add the custom font (optional)
         working-directory: ${{ steps.project.outputs.dir }}
+        env:
+          FONT_GZ_1: ${{ secrets.WAVELINE_FONT_GZ_1 }}
+          FONT_GZ_2: ${{ secrets.WAVELINE_FONT_GZ_2 }}
+          FONT_GZ_3: ${{ secrets.WAVELINE_FONT_GZ_3 }}
+          FONT_GZ_4: ${{ secrets.WAVELINE_FONT_GZ_4 }}
+          FONT_GZ_5: ${{ secrets.WAVELINE_FONT_GZ_5 }}
         run: |
           set -euo pipefail
           dest="app/src/main/assets/fonts"
@@ -170,15 +176,22 @@ jobs:
               if [ "$norm" = "$wanted" ]; then chosen="$f"; break 2; fi
             done
           done
-          if [ -z "$chosen" ]; then
-            echo "No SF-Pro-Display-Bold / Inter-Bold font file found; the app will use the system font."
+          if [ -n "$chosen" ]; then
+            mkdir -p "$dest"
+            if [ "$(realpath "$chosen")" != "$(realpath -m "$dest/$(basename "$chosen")")" ]; then
+              cp "$chosen" "$dest/"
+            fi
+            echo "Using font: $(basename "$chosen")"
             exit 0
           fi
-          mkdir -p "$dest"
-          if [ "$(realpath "$chosen")" != "$(realpath -m "$dest/$(basename "$chosen")")" ]; then
-            cp "$chosen" "$dest/"
+          if [ -n "${FONT_GZ_1:-}" ]; then
+            mkdir -p "$dest"
+            printf '%s%s%s%s%s' "$FONT_GZ_1" "${FONT_GZ_2:-}" "${FONT_GZ_3:-}" "${FONT_GZ_4:-}" "${FONT_GZ_5:-}" \
+              | base64 -d | gunzip > "$dest/SF-Pro-Display-Bold.ttf"
+            echo "Using font: SF-Pro-Display-Bold.ttf (restored from Actions secrets)"
+            exit 0
           fi
-          echo "Using font: $(basename "$chosen")"
+          echo "No SF-Pro-Display-Bold / Inter-Bold font file found; the app will use the system font."
 
       - name: Python unit tests (yt-dlp bridge)
         working-directory: ${{ steps.project.outputs.dir }}
