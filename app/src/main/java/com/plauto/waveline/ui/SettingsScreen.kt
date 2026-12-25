@@ -1,0 +1,395 @@
+package com.plauto.waveline.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.plauto.waveline.BuildConfig
+import com.plauto.waveline.data.AppFont
+import com.plauto.waveline.data.AudioQuality
+import java.util.Locale
+
+@Composable
+fun SettingsScreen(ui: PlayerUi, actions: AppActions) {
+    val vm = actions.vm
+    val context = LocalContext.current
+    val bundledFont = remember(context) { hasCustomFont(context) }
+    val settings = ui.settings
+    val storage = ui.storage
+    val searchCount = ui.userData.searches.size
+
+    LaunchedEffect(Unit) {
+        vm.refreshStorageStats()
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(start = 4.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = actions.back) {
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = Color.White)
+            }
+            Text(
+                "Settings",
+                color = Color.White,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            item(key = "appearance") {
+                SettingsSection("Appearance") {
+                    AppFont.entries.forEachIndexed { index, option ->
+                        if (index > 0) SettingsDivider()
+                        val subtitle = when (option) {
+                            AppFont.SF_PRO -> if (bundledFont) {
+                                "Bundled custom typeface"
+                            } else {
+                                "Not bundled in this build (uses system font)"
+                            }
+                            AppFont.SYSTEM -> "Use your device's default typeface"
+                        }
+                        SettingsOptionRow(
+                            title = option.label,
+                            subtitle = subtitle,
+                            selected = settings.font == option,
+                            onClick = { vm.setFont(option) },
+                        )
+                    }
+                }
+            }
+
+            item(key = "ytdlp") {
+                SettingsSection("yt-dlp") {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text("yt-dlp version", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                            val versionText = ui.ytdlp.version ?: "Loading\u2026"
+                            Text(versionText, color = WaveColors.TextSecondary, fontSize = 13.sp)
+                            ui.ytdlp.message?.let { msg ->
+                                Spacer(Modifier.height(4.dp))
+                                Text(msg, color = WaveColors.Accent, fontSize = 12.sp)
+                            }
+                        }
+                        if (ui.ytdlp.updating) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                color = WaveColors.Accent,
+                                strokeWidth = 2.dp,
+                            )
+                        } else {
+                            TextButton(onClick = vm::updateYtDlp) {
+                                Text("Update", color = WaveColors.Accent, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
+
+                    SettingsDivider()
+
+                    Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)) {
+                        Text(
+                            "Audio format & quality",
+                            color = WaveColors.TextSecondary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                    AudioQuality.entries.forEachIndexed { index, quality ->
+                        if (index > 0) SettingsDivider()
+                        SettingsOptionRow(
+                            title = quality.label,
+                            subtitle = quality.subtitle,
+                            selected = settings.audioQuality == quality,
+                            onClick = { vm.setAudioQuality(quality) },
+                        )
+                    }
+                }
+            }
+
+            item(key = "playback") {
+                SettingsSection("Playback & Queue") {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { vm.setAutoplaySimilar(!settings.autoplaySimilar) }
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                "Autoplay similar songs",
+                                color = Color.White,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Medium,
+                            )
+                            Text(
+                                "Queue similar songs from your library after playback ends",
+                                color = WaveColors.TextSecondary,
+                                fontSize = 13.sp,
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Switch(
+                            checked = settings.autoplaySimilar,
+                            onCheckedChange = vm::setAutoplaySimilar,
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.White,
+                                checkedTrackColor = WaveColors.Accent,
+                                uncheckedThumbColor = WaveColors.TextSecondary,
+                                uncheckedTrackColor = WaveColors.SurfaceHigh,
+                            ),
+                        )
+                    }
+                }
+            }
+
+            item(key = "storage") {
+                SettingsSection("Storage & Cache") {
+                    SettingsActionRow(
+                        title = "Listen cache",
+                        subtitle = formatBytes(storage.listenCacheBytes) + " \u2022 temporary streaming audio",
+                        actionLabel = "Clear",
+                        enabled = storage.listenCacheBytes > 0L,
+                        onAction = vm::clearListenCache,
+                    )
+                    SettingsDivider()
+                    SettingsActionRow(
+                        title = "Lyrics cache",
+                        subtitle = formatBytes(storage.lyricsCacheBytes) + " \u2022 cached synced & plain lyrics",
+                        actionLabel = "Clear",
+                        enabled = storage.lyricsCacheBytes > 0L,
+                        onAction = vm::clearLyricsCache,
+                    )
+                    SettingsDivider()
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Waveform cache", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                            Text(
+                                formatBytes(storage.waveformCacheBytes) + " \u2022 decoded loudness envelopes",
+                                color = WaveColors.TextSecondary,
+                                fontSize = 13.sp,
+                            )
+                        }
+                    }
+                    SettingsDivider()
+                    SettingsActionRow(
+                        title = "Search history",
+                        subtitle = if (searchCount == 1) "1 recent search" else "$searchCount recent searches",
+                        actionLabel = "Clear",
+                        enabled = searchCount > 0,
+                        onAction = {
+                            vm.clearSearchHistory()
+                            vm.postMessage("Cleared search history")
+                        },
+                    )
+                }
+            }
+
+            item(key = "backup") {
+                SettingsSection("Backup & Data") {
+                    SettingsActionRow(
+                        title = "Export backup",
+                        subtitle = "Save songs, covers, playlists, likes and lyrics to a zip",
+                        actionLabel = "Export",
+                        enabled = ui.backup == null,
+                        onAction = actions.exportBackup,
+                    )
+                    SettingsDivider()
+                    SettingsActionRow(
+                        title = "Import backup",
+                        subtitle = "Restore missing songs and data from a backup zip",
+                        actionLabel = "Import",
+                        enabled = ui.backup == null,
+                        onAction = actions.importBackup,
+                    )
+                }
+            }
+
+            item(key = "about") {
+                SettingsSection("About") {
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            "Waveline ${BuildConfig.VERSION_NAME}",
+                            color = Color.White,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            "Build ${BuildConfig.VERSION_CODE}",
+                            color = WaveColors.TextSecondary,
+                            fontSize = 13.sp,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            "SF Pro Display Bold belongs to Apple. When no custom font file is bundled, Waveline uses the system font.",
+                            color = WaveColors.TextSecondary,
+                            fontSize = 12.sp,
+                            lineHeight = 17.sp,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsSection(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Column {
+        Text(
+            title.uppercase(Locale.US),
+            color = WaveColors.TextSecondary,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 0.8.sp,
+            modifier = Modifier.padding(start = 6.dp, bottom = 8.dp),
+        )
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(WaveColors.Surface),
+            content = content,
+        )
+    }
+}
+
+@Composable
+private fun SettingsDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(horizontal = 16.dp),
+        color = WaveColors.Divider,
+    )
+}
+
+@Composable
+private fun SettingsOptionRow(
+    title: String,
+    subtitle: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                title,
+                color = if (selected) Color.White else Color.White.copy(alpha = 0.88f),
+                fontSize = 15.sp,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            )
+            Text(subtitle, color = WaveColors.TextSecondary, fontSize = 13.sp)
+        }
+        if (selected) {
+            Spacer(Modifier.width(12.dp))
+            Icon(
+                Icons.Rounded.Check,
+                contentDescription = "Selected",
+                tint = WaveColors.Accent,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsActionRow(
+    title: String,
+    subtitle: String,
+    actionLabel: String,
+    enabled: Boolean,
+    onAction: () -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+            Text(subtitle, color = WaveColors.TextSecondary, fontSize = 13.sp)
+        }
+        Spacer(Modifier.width(8.dp))
+        TextButton(onClick = onAction, enabled = enabled) {
+            Text(
+                actionLabel,
+                color = if (enabled) WaveColors.Accent else WaveColors.TextSecondary.copy(alpha = 0.5f),
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+    }
+}
+
+internal fun formatBytes(bytes: Long): String {
+    if (bytes <= 0L) return "0 B"
+    val kb = bytes / 1024.0
+    if (kb < 1.0) return "$bytes B"
+    val mb = kb / 1024.0
+    if (mb < 1.0) return String.format(Locale.US, "%.1f KB", kb)
+    val gb = mb / 1024.0
+    return if (gb < 1.0) String.format(Locale.US, "%.1f MB", mb)
+    else String.format(Locale.US, "%.2f GB", gb)
+}

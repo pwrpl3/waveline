@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "com.example.waveline"
+    namespace = "com.plauto.waveline"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.example.waveline"
+        applicationId = "com.plauto.waveline"
         minSdk = 29
         targetSdk = 36
         // CI passes -PversionCode / -PversionName (see .github/workflows/build-apk.yml); local builds use these defaults.

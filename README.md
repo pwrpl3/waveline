@@ -179,7 +179,7 @@ YTDL_INTEGRATION=1 python -m pytest tests -q                              # + re
 .github/workflows/build-apk.yml      CI: tests, build, upload artifact / release
 app/build.gradle.kts                 Android + Chaquopy (yt-dlp) + Compose + Media3 + Reorderable
 app/src/main/python/ytdl_bridge.py   yt-dlp wrapper (download, metadata cleanup, cancel, self-update)
-app/src/main/java/com/example/waveline/
+app/src/main/java/com/plauto/waveline/
   MainActivity.kt, WavelineApp.kt, PlaybackService.kt
   data/   Downloader, LyricsRepository, LrcParser, WaveformExtractor, LibraryStore, MediaExporter, Models, AppPaths
           UserData + UserDataStore (playlists, likes, search history, plays, lyrics delay per song -> userdata.json)
