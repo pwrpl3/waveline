@@ -1,0 +1,239 @@
+package com.example.waveline.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.waveline.data.ArtistEntry
+import com.example.waveline.data.LibraryIndex
+import com.example.waveline.data.Playlist
+import com.example.waveline.data.Track
+import java.util.Calendar
+
+private const val SHELF_SIZE = 12
+
+private fun timeGreeting(): String = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
+    in 5..11 -> "Good morning"
+    in 12..17 -> "Good afternoon"
+    else -> "Good evening"
+}
+
+@Composable
+fun HomeScreen(ui: PlayerUi, index: LibraryIndex, actions: AppActions) {
+    val vm = actions.vm
+    val data = ui.userData
+    val byId = remember(ui.library) { ui.library.associateBy { it.id } }
+    val greeting = remember { timeGreeting() }
+
+    val recent: List<Track> = remember(data.plays, byId) {
+        data.recentTrackIds(SHELF_SIZE).mapNotNull { byId[it] }
+    }
+    val recentlyAdded: List<Track> = remember(ui.library) {
+        ui.library.sortedByDescending { it.addedAt }.take(SHELF_SIZE)
+    }
+    val topArtists = remember(index, data.plays) {
+        val counts = data.playCounts
+        index.artists
+            .sortedWith(
+                compareByDescending<ArtistEntry> { a -> a.tracks.sumOf { counts[it.id] ?: 0 } }
+                    .thenByDescending { it.tracks.size },
+            )
+            .take(SHELF_SIZE)
+    }
+    val playlists: List<Playlist> = remember(data.playlists) { data.playlists.sortedByDescending { it.updatedAt } }
+
+    // "More like <song>": based on what you played last, or failing that, what you liked last.
+    // Remembered so the shelf doesn't reshuffle on every recomposition. It uses the same rules as the
+    // queue, so songs from your search history never show up here either.
+    val seed: Track? = recent.firstOrNull() ?: data.liked.firstOrNull()?.let { byId[it.trackId] }
+    val similar: List<Track> = remember(seed?.id, ui.library, data.searches) {
+        if (seed == null) emptyList() else vm.similarTo(seed, SHELF_SIZE)
+    }
+
+    if (!ui.loaded) {
+        Box(Modifier.fillMaxSize())
+        return
+    }
+
+    LazyColumn(Modifier.fillMaxSize()) {
+        item(key = "greeting") {
+            Row(
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    greeting,
+                    color = Color.White,
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = { actions.openDownload("") }) {
+                    Icon(Icons.Rounded.Add, contentDescription = "Download music", tint = Color.White)
+                }
+            }
+        }
+
+        if (ui.library.isEmpty()) {
+            item(key = "empty") {
+                Column(
+                    Modifier.fillMaxWidth().padding(top = 48.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        "Your library is empty",
+                        color = Color.White,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    EmptyHint("Download a song by name or link and it will show up here, ready to play offline.")
+                    Button(onClick = { actions.openDownload("") }) { Text("Download a song") }
+                }
+            }
+            return@LazyColumn
+        }
+
+        item(key = "quick") {
+            QuickAccess(playlists.take(5), byId, actions)
+        }
+        if (recent.isNotEmpty()) {
+            item(key = "recent") { TrackShelf("Recently played", recent, actions) }
+        }
+        if (seed != null && similar.isNotEmpty()) {
+            item(key = "similar") { TrackShelf("More like \u201C${seed.title}\u201D", similar, actions) }
+        }
+        if (topArtists.isNotEmpty()) {
+            item(key = "artists") {
+                Shelf("Your artists") {
+                    items(topArtists, key = { it.key }) { artist ->
+                        ShelfCard(
+                            title = artist.name,
+                            subtitle = songCount(artist.tracks.size),
+                            onClick = { actions.navigate(Route.Artist(artist.key)) },
+                            centered = true,
+                        ) { m -> CoverArt(artist.coverPath, m, cornerDp = 100, targetPx = 300) }
+                    }
+                }
+            }
+        }
+        if (recentlyAdded.isNotEmpty()) {
+            item(key = "added") { TrackShelf("Recently added", recentlyAdded, actions) }
+        }
+        if (playlists.isNotEmpty()) {
+            item(key = "playlists") {
+                Shelf("Your playlists") {
+                    items(playlists.take(SHELF_SIZE), key = { it.id }) { playlist ->
+                        ShelfCard(
+                            title = playlist.name,
+                            subtitle = songCount(playlist.trackIds.count { it in byId }),
+                            onClick = { actions.navigate(Route.Playlist(playlist.id)) },
+                        ) { m -> PlaylistCover(playlist.trackIds.mapNotNull { byId[it] }, m) }
+                    }
+                }
+            }
+        }
+        item(key = "bottom") { Spacer(Modifier.height(16.dp)) }
+    }
+}
+
+@Composable
+private fun TrackShelf(title: String, tracks: List<Track>, actions: AppActions) {
+    Shelf(title) {
+        items(tracks, key = { it.id }) { track ->
+            ShelfCard(
+                title = track.title,
+                subtitle = track.artist,
+                onClick = { actions.vm.playTrack(track.id) },
+            ) { m -> CoverArt(track.coverPath, m, cornerDp = 8, targetPx = 300) }
+        }
+    }
+}
+
+/** Liked Songs plus the most recently changed playlists, as a two-column grid of compact tiles. */
+@Composable
+private fun QuickAccess(
+    playlists: List<Playlist>,
+    byId: Map<String, Track>,
+    actions: AppActions,
+) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp)) {
+        val tiles = buildList<QuickTile> {
+            add(
+                QuickTile("Liked Songs", { actions.navigate(Route.Liked) }) { m -> LikedCover(m, cornerDp = 0) },
+            )
+            for (playlist in playlists) {
+                add(
+                    QuickTile(playlist.name, { actions.navigate(Route.Playlist(playlist.id)) }) { m ->
+                        PlaylistCover(playlist.trackIds.mapNotNull { byId[it] }, m, cornerDp = 0)
+                    },
+                )
+            }
+        }
+        for (pair in tiles.chunked(2)) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                for ((i, tile) in pair.withIndex()) {
+                    Box(Modifier.weight(1f).padding(horizontal = 4.dp)) { QuickTileView(tile) }
+                    if (i == 0 && pair.size == 1) Spacer(Modifier.weight(1f).padding(horizontal = 4.dp))
+                }
+            }
+        }
+    }
+}
+
+private class QuickTile(
+    val title: String,
+    val onClick: () -> Unit,
+    val cover: @Composable (Modifier) -> Unit,
+)
+
+@Composable
+private fun QuickTileView(tile: QuickTile) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(56.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(WaveColors.SurfaceHigh)
+            .clickable(onClick = tile.onClick),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        tile.cover(Modifier.size(56.dp))
+        Text(
+            tile.title,
+            color = Color.White,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Start,
+            modifier = Modifier.weight(1f).padding(horizontal = 10.dp),
+        )
+    }
+}
