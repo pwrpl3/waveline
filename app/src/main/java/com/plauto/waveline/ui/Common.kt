@@ -38,16 +38,33 @@ fun formatTime(ms: Long): String {
     else String.format(Locale.ROOT, "%d:%02d", m, s)
 }
 
+private data class CachedCover(val modifiedAt: Long, val bitmap: ImageBitmap)
+
+/** Byte-budgeted in-memory cache for decoded local cover art (avoids re-decoding on scroll). */
+private val localCovers: LruCache<String, CachedCover> = object : LruCache<String, CachedCover>(
+    (Runtime.getRuntime().maxMemory() / 16L).coerceIn(8L * 1024 * 1024, 32L * 1024 * 1024).toInt(),
+) {
+    override fun sizeOf(key: String, value: CachedCover): Int =
+        (value.bitmap.width * value.bitmap.height * 4).coerceAtLeast(1)
+}
+
 private fun decodeSampled(path: String, targetPx: Int): ImageBitmap? {
     val file = File(path)
     if (!file.isFile) return null
+    val modifiedAt = file.lastModified()
+    val key = "$path:$targetPx"
+    localCovers.get(key)?.let { cached ->
+        if (cached.modifiedAt == modifiedAt) return cached.bitmap
+    }
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeFile(path, bounds)
     if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
     var sample = 1
     while (bounds.outWidth / (sample * 2) >= targetPx && bounds.outHeight / (sample * 2) >= targetPx) sample *= 2
     val options = BitmapFactory.Options().apply { inSampleSize = sample }
-    return BitmapFactory.decodeFile(path, options)?.asImageBitmap()
+    return BitmapFactory.decodeFile(path, options)?.asImageBitmap()?.also {
+        localCovers.put(key, CachedCover(modifiedAt, it))
+    }
 }
 
 /** Thumbnails of online songs, kept in memory so scrolling doesn't fetch them again. */
@@ -70,7 +87,11 @@ private fun loadThumbnail(url: String): ImageBitmap? {
 /** [path] is a local image file, or an https URL for songs that haven't been downloaded. */
 @Composable
 fun CoverArt(path: String?, modifier: Modifier = Modifier, cornerDp: Int = 12, targetPx: Int = 600) {
-    val bitmap by produceState<ImageBitmap?>(initialValue = null, path, targetPx) {
+    val cachedInitial = if (path == null) null
+    else if (path.startsWith("https://")) thumbnails.get(path)
+    else localCovers.get("$path:$targetPx")?.bitmap
+
+    val bitmap by produceState<ImageBitmap?>(initialValue = cachedInitial, path, targetPx) {
         value = if (path == null) null else withContext(Dispatchers.IO) {
             runCatching {
                 if (path.startsWith("https://")) loadThumbnail(path) else decodeSampled(path, targetPx)

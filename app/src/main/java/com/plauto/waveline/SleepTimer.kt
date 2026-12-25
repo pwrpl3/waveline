@@ -62,18 +62,20 @@ class SleepTimer {
         player = null
     }
 
-    fun startMinutes(minutes: Int) {
-        if (player == null) return
+    fun startMinutes(minutes: Int): Boolean {
+        if (player == null) return false
         clear()
         _state.value = SleepState.Until(SystemClock.elapsedRealtime() + minutes * 60_000L)
         handler.postDelayed(tick, TICK_MS)
+        return true
     }
 
-    fun stopAfterSong() {
-        val active = player ?: return
+    fun stopAfterSong(): Boolean {
+        val active = player ?: return false
         clear()
         active.pauseAtEndOfMediaItems = true
         _state.value = SleepState.EndOfSong
+        return true
     }
 
     fun clear() {

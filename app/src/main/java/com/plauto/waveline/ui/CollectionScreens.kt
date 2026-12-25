@@ -216,6 +216,9 @@ fun PlaylistScreen(id: String, ui: PlayerUi, actions: AppActions) {
                 }
             }
         } else {
+            val positions = remember(playlist.trackIds) {
+                playlist.trackIds.withIndex().associate { (i, id) -> id to i }
+            }
             items(order, key = { it.id }) { track ->
                 ReorderableItem(reorder, key = track.id) { dragging ->
                     TrackRow(
@@ -227,7 +230,7 @@ fun PlaylistScreen(id: String, ui: PlayerUi, actions: AppActions) {
                         // Indices into the stored list: ids of songs that no longer exist are skipped when displayed.
                         menu = TrackMenuOptions(
                             playlistId = playlist.id,
-                            position = playlist.trackIds.indexOf(track.id),
+                            position = positions[track.id] ?: -1,
                             count = playlist.trackIds.size,
                         ),
                         dragHandle = Modifier.draggableHandle(onDragStopped = { saveOrder() }),

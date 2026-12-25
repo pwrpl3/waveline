@@ -40,7 +40,7 @@ jobs:
 
     steps:
       - name: Check out
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # The Gradle project is normally the repository root. This step also copes with
       #   * the project sitting in a sub-folder (e.g. the unzipped "waveline" folder was pushed), and
@@ -117,7 +117,7 @@ jobs:
           echo "Building $version (release: $release)"
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
@@ -125,7 +125,7 @@ jobs:
       # Chaquopy runs `pip` on the build machine and requires the SAME Python minor version
       # as the one bundled in the app (3.13, see app/build.gradle.kts).
       - name: Set up Python 3.13
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.13"
 
@@ -137,7 +137,7 @@ jobs:
         continue-on-error: true
 
       - name: Set up Gradle (with dependency cache)
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Use your own signing key (only if the secrets are set)
         if: env.KEYSTORE_B64 != ''
@@ -227,7 +227,7 @@ jobs:
           ls -lh dist
 
       - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Waveline-apk
           path: ${{ steps.project.outputs.dir }}/dist/*
@@ -244,7 +244,7 @@ jobs:
 
     steps:
       - name: Download the APK built above
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: Waveline-apk
           path: dist

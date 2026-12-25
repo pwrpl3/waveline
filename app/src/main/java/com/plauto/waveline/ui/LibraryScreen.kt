@@ -205,7 +205,7 @@ fun LibraryScreen(ui: PlayerUi, index: LibraryIndex, actions: AppActions) {
                     ) { m -> LikedCover(m, cornerDp = 6) }
                 }
                 items(playlists, key = { "playlist/" + it.id }) { playlist ->
-                    val tracks = playlist.trackIds.mapNotNull { byId[it] }
+                    val tracks = remember(playlist.trackIds, byId) { playlist.trackIds.mapNotNull { byId[it] } }
                     ListRow(
                         title = playlist.name,
                         subtitle = "Playlist \u00B7 ${songCount(tracks.size)}",

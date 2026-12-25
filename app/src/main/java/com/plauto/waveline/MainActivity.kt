@@ -13,11 +13,14 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.plauto.waveline.ui.MainScreen
 import com.plauto.waveline.ui.PlayerViewModel
 import com.plauto.waveline.ui.WavelineTheme
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 class MainActivity : ComponentActivity() {
 
@@ -30,8 +33,9 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) handleShareIntent(intent)
 
         setContent {
-            val ui by viewModel.ui.collectAsStateWithLifecycle()
-            WavelineTheme(font = ui.settings.font) {
+            val fontFlow = remember(viewModel) { viewModel.ui.map { it.settings.font }.distinctUntilChanged() }
+            val font by fontFlow.collectAsStateWithLifecycle(initialValue = viewModel.ui.value.settings.font)
+            WavelineTheme(font = font) {
                 // Android 13+: the media notification needs the runtime notification permission.
                 val notificationPermission = rememberLauncherForActivityResult(
                     ActivityResultContracts.RequestPermission(),

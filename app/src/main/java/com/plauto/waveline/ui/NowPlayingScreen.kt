@@ -267,6 +267,7 @@ private fun TrackTitle(track: Track, modifier: Modifier, titleSize: Int) {
 
 @Composable
 private fun WaveformBlock(ui: PlayerUi, position: State<Long>, actions: PlayerActions, waveModifier: Modifier) {
+    var scrubMs by remember { mutableStateOf<Long?>(null) }
     Column(Modifier.fillMaxWidth()) {
         WaveformView(
             peaks = ui.peaks,
@@ -276,19 +277,20 @@ private fun WaveformBlock(ui: PlayerUi, position: State<Long>, actions: PlayerAc
             isPlaying = ui.isPlaying,
             onSeek = actions.onSeek,
             modifier = waveModifier.fillMaxWidth(),
+            onScrubPreview = { scrubMs = it },
         )
-        TimeRow(position, ui.durationMs)
+        TimeRow(position, ui.durationMs, scrubMs)
     }
 }
 
 @Composable
-private fun TimeRow(position: State<Long>, durationMs: Long) {
+private fun TimeRow(position: State<Long>, durationMs: Long, scrubMs: Long?) {
     // Whole seconds only, so this text recomposes once per second instead of 30 times per second.
     val seconds by remember(position) { derivedStateOf { position.value / 1000 } }
-    val elapsed = seconds * 1000
+    val elapsed = scrubMs ?: (seconds * 1000)
     val remaining = (durationMs - elapsed).coerceAtLeast(0L)
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(formatTime(elapsed), color = WaveColors.TextSecondary, fontSize = 13.sp)
+        Text(formatTime(elapsed), color = if (scrubMs != null) Color.White else WaveColors.TextSecondary, fontSize = 13.sp)
         Text("-" + formatTime(remaining), color = WaveColors.TextSecondary, fontSize = 13.sp)
     }
 }

@@ -322,6 +322,9 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         tickerJob?.cancel()
         tickerJob = viewModelScope.launch {
             while (isActive) {
+                if (_position.subscriptionCount.value == 0) {
+                    _position.subscriptionCount.first { it > 0 }
+                }
                 val c = controller
                 if (c != null) _position.value = c.currentPosition.coerceAtLeast(0L)
                 delay(if (_ui.value.isPlaying) 33L else 250L)
@@ -462,9 +465,13 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 }
             } ?: return@launch
             val peaks = withContext(Dispatchers.Default) {
-                WaveformExtractor.loadCached(cache)
-                    ?: WaveformExtractor.extract(file, track.durationMs) { isActive }
-                        ?.also { WaveformExtractor.save(cache, it) }
+                if (track.isRemote) {
+                    WaveformExtractor.extract(file, track.durationMs) { isActive }
+                } else {
+                    WaveformExtractor.loadCached(cache)
+                        ?: WaveformExtractor.extract(file, track.durationMs) { isActive }
+                            ?.also { WaveformExtractor.save(cache, it) }
+                }
             }
             if (peaks != null) {
                 _ui.update { if (it.current?.id == track.id) it.copy(peaks = peaks) else it }
@@ -712,13 +719,19 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     // ------------------------------------------------------------------------------------
 
     fun sleepAfter(minutes: Int) {
-        app.sleepTimer.startMinutes(minutes)
-        postMessage("Playback will pause in $minutes minutes")
+        if (app.sleepTimer.startMinutes(minutes)) {
+            postMessage("Playback will pause in $minutes minutes")
+        } else {
+            postMessage("Audio service isn\u2019t ready yet")
+        }
     }
 
     fun sleepAfterSong() {
-        app.sleepTimer.stopAfterSong()
-        postMessage("Playback will pause after this song")
+        if (app.sleepTimer.stopAfterSong()) {
+            postMessage("Playback will pause after this song")
+        } else {
+            postMessage("Audio service isn\u2019t ready yet")
+        }
     }
 
     fun cancelSleep() {
@@ -1096,6 +1109,10 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     fun updateYtDlp() {
         if (_ui.value.ytdlp.updating) return
+        if (_ui.value.downloads.any { it.pending }) {
+            postMessage("Wait for downloads to finish before updating yt-dlp")
+            return
+        }
         _ui.update { it.copy(ytdlp = it.ytdlp.copy(updating = true, message = "Checking for updates\u2026")) }
         viewModelScope.launch {
             val result = app.downloader.updateYtDlp()
@@ -1393,6 +1410,10 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     fun exportBackup(uri: Uri) {
         if (backupJob?.isActive == true) return
+        if (_ui.value.downloads.any { it.pending }) {
+            postMessage("Wait for downloads to finish, then export")
+            return
+        }
         backupJob = viewModelScope.launch {
             showBackup("Preparing the backup")
             try {
@@ -1603,9 +1624,16 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun setAudioQuality(quality: AudioQuality) {
+        val changed = _ui.value.settings.audioQuality != quality
         prefs.edit().putString(PREF_AUDIO_QUALITY, quality.key).apply()
         app.downloader.audioFormat = quality.ytdlpFormat
         _ui.update { it.copy(settings = it.settings.copy(audioQuality = quality)) }
+        if (changed) {
+            viewModelScope.launch {
+                withContext(Dispatchers.IO) { app.downloader.clearListenCache() }
+                refreshStorageStats()
+            }
+        }
     }
 
     fun setAutoplaySimilar(enabled: Boolean) {
@@ -1642,6 +1670,16 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             }
             refreshStorageStats()
             postMessage("Cleared lyrics cache")
+        }
+    }
+
+    fun clearWaveformCache() {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                app.paths.waveforms.listFiles()?.forEach { it.delete() }
+            }
+            refreshStorageStats()
+            postMessage("Cleared waveform cache")
         }
     }
 

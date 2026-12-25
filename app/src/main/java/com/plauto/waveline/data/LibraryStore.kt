@@ -43,6 +43,9 @@ class LibraryStore(private val paths: AppPaths) {
         }
         val list = current.filterNot { it.id == track.id } + next
         write(list)
+        if (old != null && old.filePath != next.filePath) {
+            runCatching { File(old.filePath).delete() }
+        }
         return list.sortedBy { it.addedAt }
     }
 

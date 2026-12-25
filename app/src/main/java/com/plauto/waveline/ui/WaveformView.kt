@@ -19,6 +19,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.dp
 import java.util.Random
 import kotlin.math.PI
@@ -55,10 +60,12 @@ fun WaveformView(
     isPlaying: Boolean,
     onSeek: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    onScrubPreview: (Long?) -> Unit = {},
 ) {
     val loading = peaks == null
     val base = remember(peaks, seed) { peaks ?: syntheticPeaks(seed) }
     val seek by rememberUpdatedState(onSeek)
+    val scrubPreview by rememberUpdatedState(onScrubPreview)
 
     val phase = remember { Animatable(0f) }
     LaunchedEffect(isPlaying, loading) {
@@ -74,6 +81,17 @@ fun WaveformView(
 
     Canvas(
         modifier = modifier
+            .semantics {
+                contentDescription = "Playback scrubber"
+                if (durationMs > 0) {
+                    val current = (dragFraction ?: (positionMs().toFloat() / durationMs)).coerceIn(0f, 1f)
+                    progressBarRangeInfo = ProgressBarRangeInfo(current, 0f..1f)
+                    setProgress { target ->
+                        seek((target.coerceIn(0f, 1f) * durationMs).toLong())
+                        true
+                    }
+                }
+            }
             .pointerInput(durationMs) {
                 detectTapGestures { offset ->
                     if (durationMs > 0) {
@@ -83,16 +101,26 @@ fun WaveformView(
             }
             .pointerInput(durationMs) {
                 detectHorizontalDragGestures(
-                    onDragStart = { offset -> dragFraction = (offset.x / size.width).coerceIn(0f, 1f) },
+                    onDragStart = { offset ->
+                        val f = (offset.x / size.width).coerceIn(0f, 1f)
+                        dragFraction = f
+                        if (durationMs > 0) scrubPreview((f * durationMs).toLong())
+                    },
                     onDragEnd = {
                         val f = dragFraction
                         if (f != null && durationMs > 0) seek((f * durationMs).toLong())
                         dragFraction = null
+                        scrubPreview(null)
                     },
-                    onDragCancel = { dragFraction = null },
+                    onDragCancel = {
+                        dragFraction = null
+                        scrubPreview(null)
+                    },
                 ) { change, _ ->
                     change.consume()
-                    dragFraction = (change.position.x / size.width).coerceIn(0f, 1f)
+                    val f = (change.position.x / size.width).coerceIn(0f, 1f)
+                    dragFraction = f
+                    if (durationMs > 0) scrubPreview((f * durationMs).toLong())
                 }
             },
     ) {

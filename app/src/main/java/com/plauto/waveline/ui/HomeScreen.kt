@@ -154,11 +154,12 @@ fun HomeScreen(ui: PlayerUi, index: LibraryIndex, actions: AppActions) {
             item(key = "playlists") {
                 Shelf("Your playlists") {
                     items(playlists.take(SHELF_SIZE), key = { it.id }) { playlist ->
+                        val resolved = remember(playlist.trackIds, byId) { playlist.trackIds.mapNotNull { byId[it] } }
                         ShelfCard(
                             title = playlist.name,
-                            subtitle = songCount(playlist.trackIds.count { it in byId }),
+                            subtitle = songCount(resolved.size),
                             onClick = { actions.navigate(Route.Playlist(playlist.id)) },
-                        ) { m -> PlaylistCover(playlist.trackIds.mapNotNull { byId[it] }, m) }
+                        ) { m -> PlaylistCover(resolved, m) }
                     }
                 }
             }
@@ -193,9 +194,10 @@ private fun QuickAccess(
                 QuickTile("Liked Songs", { actions.navigate(Route.Liked) }) { m -> LikedCover(m, cornerDp = 0) },
             )
             for (playlist in playlists) {
+                val resolved = remember(playlist.trackIds, byId) { playlist.trackIds.mapNotNull { byId[it] } }
                 add(
                     QuickTile(playlist.name, { actions.navigate(Route.Playlist(playlist.id)) }) { m ->
-                        PlaylistCover(playlist.trackIds.mapNotNull { byId[it] }, m, cornerDp = 0)
+                        PlaylistCover(resolved, m, cornerDp = 0)
                     },
                 )
             }

@@ -125,8 +125,13 @@ fun SettingsScreen(ui: PlayerUi, actions: AppActions) {
                                 strokeWidth = 2.dp,
                             )
                         } else {
-                            TextButton(onClick = vm::updateYtDlp) {
-                                Text("Update", color = WaveColors.Accent, fontWeight = FontWeight.SemiBold)
+                            val busy = ui.downloads.any { it.pending }
+                            TextButton(onClick = vm::updateYtDlp, enabled = !busy) {
+                                Text(
+                                    "Update",
+                                    color = if (!busy) WaveColors.Accent else WaveColors.TextSecondary.copy(alpha = 0.5f),
+                                    fontWeight = FontWeight.SemiBold,
+                                )
                             }
                         }
                     }
@@ -208,21 +213,13 @@ fun SettingsScreen(ui: PlayerUi, actions: AppActions) {
                         onAction = vm::clearLyricsCache,
                     )
                     SettingsDivider()
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Waveform cache", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-                            Text(
-                                formatBytes(storage.waveformCacheBytes) + " \u2022 decoded loudness envelopes",
-                                color = WaveColors.TextSecondary,
-                                fontSize = 13.sp,
-                            )
-                        }
-                    }
+                    SettingsActionRow(
+                        title = "Waveform cache",
+                        subtitle = formatBytes(storage.waveformCacheBytes) + " \u2022 decoded loudness envelopes",
+                        actionLabel = "Clear",
+                        enabled = storage.waveformCacheBytes > 0L,
+                        onAction = vm::clearWaveformCache,
+                    )
                     SettingsDivider()
                     SettingsActionRow(
                         title = "Search history",

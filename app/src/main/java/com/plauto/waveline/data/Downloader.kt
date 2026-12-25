@@ -95,13 +95,12 @@ class Downloader(private val context: Context, private val paths: AppPaths) {
             val timedOut = AtomicBoolean(false)
             val raw = try {
                 val mod = bridge()
-                val listener = ProgressListener(cancelled, onProgress)
+                val listener = ProgressListener({ cancelled() || timedOut.get() }, onProgress)
                 coroutineScope {
                     // Watchdog: the whole download must finish within the limit, otherwise abort it.
                     val watchdog = launch {
                         delay(DOWNLOAD_TIMEOUT_MS)
                         timedOut.set(true)
-                        runCatching { mod.callAttr("cancel") }
                     }
                     try {
                         mod.callAttr("download", query, paths.music.absolutePath, listener, audioFormat).toString()
