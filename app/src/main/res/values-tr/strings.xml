@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Waveline</string>
+
+    <!-- Tabs & navigation -->
+    <string name="tab_home">Ana Sayfa</string>
+    <string name="tab_search">Ara</string>
+    <string name="tab_library">Kitaplığın</string>
+    <string name="back">Geri</string>
+    <string name="cancel">İptal</string>
+    <string name="clear">Temizle</string>
+    <string name="clear_all">Tümünü temizle</string>
+    <string name="retry">Tekrar dene</string>
+    <string name="selected">Seçili</string>
+
+    <!-- Home -->
+    <string name="greeting_morning">Günaydın</string>
+    <string name="greeting_afternoon">İyi günler</string>
+    <string name="greeting_evening">İyi akşamlar</string>
+    <string name="download_music">Müzik indir</string>
+    <string name="liked_songs">Beğenilen Şarkılar</string>
+    <string name="recently_played">Son çalınanlar</string>
+    <string name="more_like">“%1$s” benzeri</string>
+    <string name="your_artists">Sanatçıların</string>
+    <string name="recently_added">Son eklenenler</string>
+    <string name="your_playlists">Çalma listelerin</string>
+    <string name="home_empty_hint">Kitaplığın boş. Başlamak için ilk şarkını indir.</string>
+
+    <!-- Library -->
+    <string name="filter_all">Tümü</string>
+    <string name="filter_playlists">Çalma listeleri</string>
+    <string name="filter_artists">Sanatçılar</string>
+    <string name="filter_albums">Albümler</string>
+    <string name="filter_songs">Şarkılar</string>
+    <string name="sort_recents">Son eklenen</string>
+    <string name="sort_az">A–Z</string>
+    <string name="new_playlist">Yeni çalma listesi</string>
+    <string name="import_playlist">Çalma listesi içe aktar</string>
+    <string name="export_backup">Yedeği dışa aktar</string>
+    <string name="import_backup">Yedeği içe aktar</string>
+    <string name="playlist_label">Çalma listesi</string>
+    <string name="artist_label">Sanatçı</string>
+    <string name="album_label">Albüm</string>
+    <string name="empty_playlists">Oluşturduğun çalma listeleri burada görünür.</string>
+    <string name="empty_library">İndirdiğin şarkılar burada görünür.</string>
+
+    <!-- Search -->
+    <string name="search_placeholder">Şarkılar, sanatçılar, albümler, listeler</string>
+    <string name="search_youtube">YouTube</string>
+    <string name="recent_searches">Son aramalar</string>
+    <string name="browse_genres">Göz at</string>
+    <string name="download_from_web">“%1$s” webden indir</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Ayarlar</string>
+    <string name="settings_appearance">Görünüm</string>
+    <string name="settings_language">Dil</string>
+    <string name="settings_language_system">Sistem varsayılanı</string>
+    <string name="settings_language_system_sub">Cihaz dilini takip et</string>
+    <string name="settings_accent_color">Vurgu rengi</string>
+    <string name="settings_bg_theme">Arka plan teması</string>
+    <string name="theme_matte">Mat Koyu</string>
+    <string name="theme_matte_sub">Yumuşak koyu gri geçiş</string>
+    <string name="theme_amoled">Saf Siyah (AMOLED)</string>
+    <string name="theme_amoled_sub">OLED ekranlar için tam siyah arka plan</string>
+    <string name="settings_font">Yazı tipi</string>
+    <string name="font_sf_pro">SF Pro Display Bold</string>
+    <string name="font_sf_pro_bundled">Dahili özel yazı tipi</string>
+    <string name="font_sf_pro_missing">Bu derlemede yok (sistem yazı tipi kullanılır)</string>
+    <string name="font_system">Sistem varsayılanı</string>
+    <string name="font_system_sub">Cihazının varsayılan yazı tipini kullan</string>
+    <string name="settings_lyrics_align">Şarkı sözü hizalama</string>
+    <string name="align_left">Sola yaslı</string>
+    <string name="align_center">Ortalı</string>
+    <string name="settings_ambient_bg">Ortam oynatıcı arka planı</string>
+    <string name="settings_ambient_bg_sub">Şimdi Çalınıyor arka planını kapak rengine göre tonla</string>
+    <string name="settings_waveform_anim">Dalga formu animasyonu</string>
+    <string name="settings_waveform_anim_sub">Çalarken oynatma çubuğu çevresindeki dalga çubuklarını canlandır</string>
+
+    <string name="settings_ytdlp">yt-dlp</string>
+    <string name="settings_ytdlp_version">yt-dlp sürümü</string>
+    <string name="settings_loading">Yükleniyor…</string>
+    <string name="settings_update">Güncelle</string>
+    <string name="settings_audio_quality">Ses biçimi ve kalitesi</string>
+    <string name="quality_opus">En yüksek kalite (Opus)</string>
+    <string name="quality_opus_sub">Önerilen — en yüksek kalite (-f ba)</string>
+    <string name="quality_m4a">M4A / AAC</string>
+    <string name="quality_m4a_sub">Geniş uyumluluk</string>
+    <string name="quality_data_saver">Veri tasarrufu (~128 kbps)</string>
+    <string name="quality_data_saver_sub">Daha küçük dosyalar ve daha hızlı indirme</string>
+
+    <string name="settings_playback">Oynatma ve Sıra</string>
+    <string name="settings_autoplay">Benzer şarkıları otomatik çal</string>
+    <string name="settings_autoplay_sub">Oynatma bittiğinde kitaplığından benzer şarkıları sıraya ekle</string>
+
+    <string name="settings_storage">Depolama ve Önbellek</string>
+    <string name="settings_listen_cache">Dinleme önbelleği</string>
+    <string name="settings_listen_cache_sub">%1$s • geçici akış sesleri</string>
+    <string name="settings_lyrics_cache">Şarkı sözü önbelleği</string>
+    <string name="settings_lyrics_cache_sub">%1$s • önbelleğe alınmış sözler</string>
+    <string name="settings_waveform_cache">Dalga formu önbelleği</string>
+    <string name="settings_waveform_cache_sub">%1$s • çözülmüş ses dalgaları</string>
+    <string name="settings_search_history">Arama geçmişi</string>
+    <string name="settings_search_history_one">1 son arama</string>
+    <string name="settings_search_history_many">%1$d son arama</string>
+
+    <string name="settings_backup">Yedekleme ve Veri</string>
+    <string name="settings_export_sub">Şarkıları, kapakları, listeleri, beğenileri ve sözleri zip olarak kaydet</string>
+    <string name="settings_export_btn">Dışa aktar</string>
+    <string name="settings_import_sub">Yedek zip dosyasından eksik şarkı ve verileri geri yükle</string>
+    <string name="settings_import_btn">İçe aktar</string>
+
+    <string name="settings_about">Hakkında</string>
+    <string name="settings_build">Derleme %1$d</string>
+    <string name="settings_font_attribution">SF Pro Display Bold, Apple’a aittir. Özel yazı tipi eklenmediğinde Waveline sistem yazı tipini kullanır.</string>
+
+    <!-- Accent names -->
+    <string name="accent_rose">Gül</string>
+    <string name="accent_violet">Mor</string>
+    <string name="accent_ocean">Okyanus</string>
+    <string name="accent_emerald">Zümrüt</string>
+    <string name="accent_amber">Kehribar</string>
+    <string name="accent_mono">Tek renk</string>
+
+    <!-- Lyrics & Player -->
+    <string name="lyrics_loading">Şarkı sözleri aranıyor…</string>
+    <string name="lyrics_missing_title">Şarkı sözü bulunamadı</string>
+    <string name="lyrics_missing_body">“%1$s” henüz LRCLIB veritabanında yok. Şarkı çalmaya devam ediyor.</string>
+    <string name="lyrics_instrumental">♪ Enstrümantal</string>
+    <string name="lyrics_unsynced">Bu şarkının sözleri zaman senkronlu değil</string>
+    <string name="backup_title">Yedekleme</string>
+</resources>

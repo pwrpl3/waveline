@@ -27,11 +27,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.plauto.waveline.R
 import com.plauto.waveline.data.ArtistEntry
 import com.plauto.waveline.data.LibraryIndex
 import com.plauto.waveline.data.Playlist
@@ -40,10 +42,10 @@ import java.util.Calendar
 
 private const val SHELF_SIZE = 12
 
-private fun timeGreeting(): String = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
-    in 5..11 -> "Good morning"
-    in 12..17 -> "Good afternoon"
-    else -> "Good evening"
+private fun timeGreetingRes(): Int = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
+    in 5..11 -> R.string.greeting_morning
+    in 12..17 -> R.string.greeting_afternoon
+    else -> R.string.greeting_evening
 }
 
 @Composable
@@ -51,7 +53,7 @@ fun HomeScreen(ui: PlayerUi, index: LibraryIndex, actions: AppActions) {
     val vm = actions.vm
     val data = ui.userData
     val byId = remember(ui.library) { ui.library.associateBy { it.id } }
-    val greeting = remember { timeGreeting() }
+    val greetingRes = remember { timeGreetingRes() }
 
     val recent: List<Track> = remember(data.plays, byId) {
         data.recentTrackIds(SHELF_SIZE).mapNotNull { byId[it] }
@@ -83,6 +85,13 @@ fun HomeScreen(ui: PlayerUi, index: LibraryIndex, actions: AppActions) {
         return
     }
 
+    val greeting = stringResource(greetingRes)
+    val recentlyPlayedLabel = stringResource(R.string.recently_played)
+    val yourArtistsLabel = stringResource(R.string.your_artists)
+    val recentlyAddedLabel = stringResource(R.string.recently_added)
+    val yourPlaylistsLabel = stringResource(R.string.your_playlists)
+    val moreLikeLabel = seed?.let { stringResource(R.string.more_like, it.title) }
+
     LazyColumn(Modifier.fillMaxSize()) {
         item(key = "greeting") {
             Row(
@@ -97,10 +106,10 @@ fun HomeScreen(ui: PlayerUi, index: LibraryIndex, actions: AppActions) {
                     modifier = Modifier.weight(1f),
                 )
                 IconButton(onClick = { actions.openDownload("") }) {
-                    Icon(Icons.Rounded.Add, contentDescription = "Download music", tint = Color.White)
+                    Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.download_music), tint = Color.White)
                 }
                 IconButton(onClick = { actions.navigate(Route.Settings) }) {
-                    Icon(Icons.Rounded.Settings, contentDescription = "Settings", tint = Color.White)
+                    Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.settings_title), tint = Color.White)
                 }
             }
         }
@@ -111,14 +120,8 @@ fun HomeScreen(ui: PlayerUi, index: LibraryIndex, actions: AppActions) {
                     Modifier.fillMaxWidth().padding(top = 48.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text(
-                        "Your library is empty",
-                        color = Color.White,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    EmptyHint("Download a song by name or link and it will show up here, ready to play offline.")
-                    Button(onClick = { actions.openDownload("") }) { Text("Download a song") }
+                    EmptyHint(stringResource(R.string.home_empty_hint))
+                    Button(onClick = { actions.openDownload("") }) { Text(stringResource(R.string.download_music)) }
                 }
             }
             return@LazyColumn
@@ -128,14 +131,14 @@ fun HomeScreen(ui: PlayerUi, index: LibraryIndex, actions: AppActions) {
             QuickAccess(playlists.take(5), byId, actions)
         }
         if (recent.isNotEmpty()) {
-            item(key = "recent") { TrackShelf("Recently played", recent, actions) }
+            item(key = "recent") { TrackShelf(recentlyPlayedLabel, recent, actions) }
         }
-        if (seed != null && similar.isNotEmpty()) {
-            item(key = "similar") { TrackShelf("More like \u201C${seed.title}\u201D", similar, actions) }
+        if (seed != null && similar.isNotEmpty() && moreLikeLabel != null) {
+            item(key = "similar") { TrackShelf(moreLikeLabel, similar, actions) }
         }
         if (topArtists.isNotEmpty()) {
             item(key = "artists") {
-                Shelf("Your artists") {
+                Shelf(yourArtistsLabel) {
                     items(topArtists, key = { it.key }) { artist ->
                         ShelfCard(
                             title = artist.name,
@@ -148,11 +151,11 @@ fun HomeScreen(ui: PlayerUi, index: LibraryIndex, actions: AppActions) {
             }
         }
         if (recentlyAdded.isNotEmpty()) {
-            item(key = "added") { TrackShelf("Recently added", recentlyAdded, actions) }
+            item(key = "added") { TrackShelf(recentlyAddedLabel, recentlyAdded, actions) }
         }
         if (playlists.isNotEmpty()) {
             item(key = "playlists") {
-                Shelf("Your playlists") {
+                Shelf(yourPlaylistsLabel) {
                     items(playlists.take(SHELF_SIZE), key = { it.id }) { playlist ->
                         val resolved = remember(playlist.trackIds, byId) { playlist.trackIds.mapNotNull { byId[it] } }
                         ShelfCard(
@@ -188,10 +191,11 @@ private fun QuickAccess(
     byId: Map<String, Track>,
     actions: AppActions,
 ) {
+    val likedLabel = stringResource(R.string.liked_songs)
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp)) {
         val tiles = buildList<QuickTile> {
             add(
-                QuickTile("Liked Songs", { actions.navigate(Route.Liked) }) { m -> LikedCover(m, cornerDp = 0) },
+                QuickTile(likedLabel, { actions.navigate(Route.Liked) }) { m -> LikedCover(m, cornerDp = 0) },
             )
             for (playlist in playlists) {
                 val resolved = remember(playlist.trackIds, byId) { playlist.trackIds.mapNotNull { byId[it] } }

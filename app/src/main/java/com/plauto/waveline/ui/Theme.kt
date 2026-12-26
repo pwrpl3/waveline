@@ -1,18 +1,23 @@
 package com.plauto.waveline.ui
 
+import android.content.res.Configuration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import com.plauto.waveline.data.AccentColor
 import com.plauto.waveline.data.AppFont
+import com.plauto.waveline.data.AppLanguage
 import com.plauto.waveline.data.BackgroundTheme
+import java.util.Locale
 
 object WaveColors {
     var Background by mutableStateOf(Color(0xFF0B0B0D))
@@ -45,6 +50,7 @@ fun WavelineTheme(
     font: AppFont = AppFont.SF_PRO,
     accent: AccentColor = AccentColor.ROSE,
     theme: BackgroundTheme = BackgroundTheme.MATTE_DARK,
+    language: AppLanguage = AppLanguage.SYSTEM,
     content: @Composable () -> Unit,
 ) {
     WaveColors.Accent = Color(accent.argb)
@@ -60,9 +66,21 @@ fun WavelineTheme(
         WaveColors.SurfaceHigh = Color(0xFF222228)
     }
 
+    val baseContext = LocalContext.current
+    val baseConfig = LocalConfiguration.current
+    val localizedConfig = remember(baseConfig, language) {
+        if (language.tag == null) {
+            baseConfig
+        } else {
+            Configuration(baseConfig).apply { setLocale(Locale(language.tag)) }
+        }
+    }
+    val localizedContext = remember(baseContext, localizedConfig, language) {
+        if (language.tag == null) baseContext else baseContext.createConfigurationContext(localizedConfig)
+    }
+
     // SF Pro Display Bold (or Inter Bold) if a copy was added to assets/fonts and selected, else the system font.
-    val context = LocalContext.current
-    val customFamily = remember(context) { loadMainFont(context) }
+    val customFamily = remember(baseContext) { loadMainFont(baseContext) }
     val typography = remember(font, customFamily) {
         if (font == AppFont.SF_PRO && customFamily != null) {
             Typography().withFontFamily(customFamily)
@@ -70,19 +88,25 @@ fun WavelineTheme(
             Typography()
         }
     }
-    MaterialTheme(
-        typography = typography,
-        colorScheme = darkColorScheme(
-            primary = WaveColors.Accent,
-            onPrimary = if (accent.darkOnAccent) Color.Black else Color.White,
-            background = WaveColors.Background,
-            onBackground = Color.White,
-            surface = WaveColors.Surface,
-            onSurface = Color.White,
-            surfaceVariant = WaveColors.SurfaceHigh,
-            onSurfaceVariant = WaveColors.TextSecondary,
-            error = Color(0xFFFF6B6B),
-        ),
-        content = content,
-    )
+
+    CompositionLocalProvider(
+        LocalContext provides localizedContext,
+        LocalConfiguration provides localizedConfig,
+    ) {
+        MaterialTheme(
+            typography = typography,
+            colorScheme = darkColorScheme(
+                primary = WaveColors.Accent,
+                onPrimary = if (accent.darkOnAccent) Color.Black else Color.White,
+                background = WaveColors.Background,
+                onBackground = Color.White,
+                surface = WaveColors.Surface,
+                onSurface = Color.White,
+                surfaceVariant = WaveColors.SurfaceHigh,
+                onSurfaceVariant = WaveColors.TextSecondary,
+                error = Color(0xFFFF6B6B),
+            ),
+            content = content,
+        )
+    }
 }

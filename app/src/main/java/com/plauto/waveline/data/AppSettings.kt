@@ -78,8 +78,20 @@ enum class AudioQuality(
     }
 }
 
+/** App language override. SYSTEM follows the device's language (English fallback). */
+enum class AppLanguage(val key: String, val tag: String?, val nativeLabel: String) {
+    SYSTEM("system", null, "System default"),
+    ENGLISH("en", "en", "English"),
+    TURKISH("tr", "tr", "T\u00FCrk\u00E7e");
+
+    companion object {
+        fun fromKey(key: String?): AppLanguage = entries.firstOrNull { it.key == key } ?: SYSTEM
+    }
+}
+
 /** User-configurable app preferences persisted in SharedPreferences. */
 data class AppSettings(
+    val language: AppLanguage = AppLanguage.SYSTEM,
     val font: AppFont = AppFont.SF_PRO,
     val accent: AccentColor = AccentColor.ROSE,
     val theme: BackgroundTheme = BackgroundTheme.MATTE_DARK,

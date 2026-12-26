@@ -16,6 +16,12 @@ class AppSettingsTest {
     }
 
     @Test fun appearanceEnumsRoundTripAndFallback() {
+        for (lang in AppLanguage.entries) {
+            assertEquals(lang, AppLanguage.fromKey(lang.key))
+        }
+        assertEquals(AppLanguage.SYSTEM, AppLanguage.fromKey(null))
+        assertEquals(AppLanguage.SYSTEM, AppLanguage.fromKey("invalid"))
+
         for (accent in AccentColor.entries) {
             assertEquals(accent, AccentColor.fromKey(accent.key))
         }
@@ -48,6 +54,7 @@ class AppSettingsTest {
 
     @Test fun defaultsMatchExpectedInitialBehavior() {
         val defaults = AppSettings()
+        assertEquals(AppLanguage.SYSTEM, defaults.language)
         assertEquals(AppFont.SF_PRO, defaults.font)
         assertEquals(AccentColor.ROSE, defaults.accent)
         assertEquals(BackgroundTheme.MATTE_DARK, defaults.theme)

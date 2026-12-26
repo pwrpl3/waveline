@@ -48,6 +48,8 @@ queues that list first and puts the similar songs after it.
 * **Add music**: type a song name and tap the matches you want, or paste a link to download it directly.
 * **Download queue**: one song at a time, with progress, cancel and retry per song. Playlist imports go through the same
   queue. Downloads stop when the app is closed; the queue itself is not saved.
+* **Playlist import** (*Your Library -> + -> Import playlist*): paste a public **Spotify**, **Apple Music**, **Deezer**, or **YouTube** playlist/album link (or a plain text list of `Artist - Title` lines). Waveline reads the public track list metadata and matches each song on YouTube via `yt-dlp` — no streaming account login or DRM decryption is used.
+* **Settings** (gear icon on Home / Your Library): live language switcher (**System default**, **English**, **Türkçe**), accent color swatches, **Matte Dark / Pure Black (AMOLED)** theme, font selector (**SF Pro Display Bold / System default**), lyrics alignment, cover-art ambient player backdrop, waveform animation toggle, `yt-dlp` version/update & audio quality presets (**Opus `-f ba`** default), autoplay toggle, cache clearing, and backup export/import.
 * **Lyrics menu** (player): `-` / `+` move the lyrics in 25 ms steps (positive = later), *Choose lyrics* lists the LRCLIB
   matches, *Reload lyrics* fetches again. Long-press a synced line as it is sung to set the delay from it. Each song keeps
   its own delay and lyrics choice.

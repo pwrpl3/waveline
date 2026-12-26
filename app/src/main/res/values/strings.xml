@@ -1,4 +1,132 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Waveline</string>
+
+    <!-- Tabs & navigation -->
+    <string name="tab_home">Home</string>
+    <string name="tab_search">Search</string>
+    <string name="tab_library">Your Library</string>
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="clear">Clear</string>
+    <string name="clear_all">Clear all</string>
+    <string name="retry">Retry</string>
+    <string name="selected">Selected</string>
+
+    <!-- Home -->
+    <string name="greeting_morning">Good morning</string>
+    <string name="greeting_afternoon">Good afternoon</string>
+    <string name="greeting_evening">Good evening</string>
+    <string name="download_music">Download music</string>
+    <string name="liked_songs">Liked Songs</string>
+    <string name="recently_played">Recently played</string>
+    <string name="more_like">More like “%1$s”</string>
+    <string name="your_artists">Your artists</string>
+    <string name="recently_added">Recently added</string>
+    <string name="your_playlists">Your playlists</string>
+    <string name="home_empty_hint">Your library is empty. Download your first song to get started.</string>
+
+    <!-- Library -->
+    <string name="filter_all">All</string>
+    <string name="filter_playlists">Playlists</string>
+    <string name="filter_artists">Artists</string>
+    <string name="filter_albums">Albums</string>
+    <string name="filter_songs">Songs</string>
+    <string name="sort_recents">Recents</string>
+    <string name="sort_az">A–Z</string>
+    <string name="new_playlist">New playlist</string>
+    <string name="import_playlist">Import playlist</string>
+    <string name="export_backup">Export backup</string>
+    <string name="import_backup">Import backup</string>
+    <string name="playlist_label">Playlist</string>
+    <string name="artist_label">Artist</string>
+    <string name="album_label">Album</string>
+    <string name="empty_playlists">Playlists you create show up here.</string>
+    <string name="empty_library">Songs you download show up here.</string>
+
+    <!-- Search -->
+    <string name="search_placeholder">Songs, artists, albums, playlists</string>
+    <string name="search_youtube">YouTube</string>
+    <string name="recent_searches">Recent searches</string>
+    <string name="browse_genres">Browse</string>
+    <string name="download_from_web">Download “%1$s” from the web</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_system">System default</string>
+    <string name="settings_language_system_sub">Follow device language</string>
+    <string name="settings_accent_color">Accent color</string>
+    <string name="settings_bg_theme">Background theme</string>
+    <string name="theme_matte">Matte Dark</string>
+    <string name="theme_matte_sub">Subtle charcoal gradient</string>
+    <string name="theme_amoled">Pure Black (AMOLED)</string>
+    <string name="theme_amoled_sub">True black background for OLED screens</string>
+    <string name="settings_font">Font</string>
+    <string name="font_sf_pro">SF Pro Display Bold</string>
+    <string name="font_sf_pro_bundled">Bundled custom typeface</string>
+    <string name="font_sf_pro_missing">Not bundled in this build (uses system font)</string>
+    <string name="font_system">System default</string>
+    <string name="font_system_sub">Use your device’s default typeface</string>
+    <string name="settings_lyrics_align">Lyrics alignment</string>
+    <string name="align_left">Left</string>
+    <string name="align_center">Centered</string>
+    <string name="settings_ambient_bg">Ambient player background</string>
+    <string name="settings_ambient_bg_sub">Tint the Now Playing backdrop using the current cover art</string>
+    <string name="settings_waveform_anim">Waveform animation</string>
+    <string name="settings_waveform_anim_sub">Animate the waveform bars near the playhead while playing</string>
+
+    <string name="settings_ytdlp">yt-dlp</string>
+    <string name="settings_ytdlp_version">yt-dlp version</string>
+    <string name="settings_loading">Loading…</string>
+    <string name="settings_update">Update</string>
+    <string name="settings_audio_quality">Audio format &amp; quality</string>
+    <string name="quality_opus">Best quality (Opus)</string>
+    <string name="quality_opus_sub">Recommended — highest quality (-f ba)</string>
+    <string name="quality_m4a">M4A / AAC</string>
+    <string name="quality_m4a_sub">Wide compatibility</string>
+    <string name="quality_data_saver">Data saver (~128 kbps)</string>
+    <string name="quality_data_saver_sub">Smaller files and faster downloads</string>
+
+    <string name="settings_playback">Playback &amp; Queue</string>
+    <string name="settings_autoplay">Autoplay similar songs</string>
+    <string name="settings_autoplay_sub">Queue similar songs from your library after playback ends</string>
+
+    <string name="settings_storage">Storage &amp; Cache</string>
+    <string name="settings_listen_cache">Listen cache</string>
+    <string name="settings_listen_cache_sub">%1$s • temporary streaming audio</string>
+    <string name="settings_lyrics_cache">Lyrics cache</string>
+    <string name="settings_lyrics_cache_sub">%1$s • cached synced &amp; plain lyrics</string>
+    <string name="settings_waveform_cache">Waveform cache</string>
+    <string name="settings_waveform_cache_sub">%1$s • decoded loudness envelopes</string>
+    <string name="settings_search_history">Search history</string>
+    <string name="settings_search_history_one">1 recent search</string>
+    <string name="settings_search_history_many">%1$d recent searches</string>
+
+    <string name="settings_backup">Backup &amp; Data</string>
+    <string name="settings_export_sub">Save songs, covers, playlists, likes and lyrics to a zip</string>
+    <string name="settings_export_btn">Export</string>
+    <string name="settings_import_sub">Restore missing songs and data from a backup zip</string>
+    <string name="settings_import_btn">Import</string>
+
+    <string name="settings_about">About</string>
+    <string name="settings_build">Build %1$d</string>
+    <string name="settings_font_attribution">SF Pro Display Bold belongs to Apple. When no custom font file is bundled, Waveline uses the system font.</string>
+
+    <!-- Accent names -->
+    <string name="accent_rose">Rose</string>
+    <string name="accent_violet">Violet</string>
+    <string name="accent_ocean">Ocean</string>
+    <string name="accent_emerald">Emerald</string>
+    <string name="accent_amber">Amber</string>
+    <string name="accent_mono">Mono</string>
+
+    <!-- Lyrics & Player -->
+    <string name="lyrics_loading">Finding lyrics…</string>
+    <string name="lyrics_missing_title">No lyrics found</string>
+    <string name="lyrics_missing_body">“%1$s” isn’t in the LRCLIB database yet. The song keeps playing.</string>
+    <string name="lyrics_instrumental">♪ Instrumental</string>
+    <string name="lyrics_unsynced">Lyrics aren’t time-synced for this song</string>
+    <string name="backup_title">Backup</string>
 </resources>

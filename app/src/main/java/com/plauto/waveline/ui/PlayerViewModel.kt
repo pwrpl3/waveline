@@ -24,6 +24,7 @@ import com.plauto.waveline.StreamResolver
 import com.plauto.waveline.WavelineApp
 import com.plauto.waveline.data.AccentColor
 import com.plauto.waveline.data.AppFont
+import com.plauto.waveline.data.AppLanguage
 import com.plauto.waveline.data.AppSettings
 import com.plauto.waveline.data.AudioQuality
 import com.plauto.waveline.data.BackgroundTheme
@@ -1616,6 +1617,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     // ------------------------------------------------------------------------------------
 
     private fun loadSettings(): AppSettings = AppSettings(
+        language = AppLanguage.fromKey(prefs.getString(PREF_LANGUAGE, null)),
         font = AppFont.fromKey(prefs.getString(PREF_FONT, null)),
         accent = AccentColor.fromKey(prefs.getString(PREF_ACCENT, null)),
         theme = BackgroundTheme.fromKey(prefs.getString(PREF_THEME, null)),
@@ -1625,6 +1627,11 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         audioQuality = AudioQuality.fromKey(prefs.getString(PREF_AUDIO_QUALITY, null)),
         autoplaySimilar = prefs.getBoolean(PREF_AUTOPLAY_SIMILAR, true),
     )
+
+    fun setLanguage(language: AppLanguage) {
+        prefs.edit().putString(PREF_LANGUAGE, language.key).apply()
+        _ui.update { it.copy(settings = it.settings.copy(language = language)) }
+    }
 
     fun setFont(font: AppFont) {
         prefs.edit().putString(PREF_FONT, font.key).apply()
@@ -1722,6 +1729,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     private companion object {
         const val PREF_LAST_TRACK = "last_track_id"
         const val PREF_SHUFFLE = "shuffle"
+        const val PREF_LANGUAGE = "language"
         const val PREF_FONT = "font"
         const val PREF_ACCENT = "accent_color"
         const val PREF_THEME = "background_theme"

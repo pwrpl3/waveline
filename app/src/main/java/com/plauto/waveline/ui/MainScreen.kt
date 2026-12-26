@@ -54,9 +54,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.plauto.waveline.R
 import com.plauto.waveline.data.LibraryIndex
 import com.plauto.waveline.data.Track
 import java.text.SimpleDateFormat
@@ -276,7 +278,7 @@ fun MainScreen(vm: PlayerViewModel) {
         ui.backup?.let { backup ->
             AlertDialog(
                 onDismissRequest = {}, // only Cancel ends it
-                title = { Text("Backup") },
+                title = { Text(stringResource(R.string.backup_title)) },
                 text = {
                     Column {
                         Text(backup.message)
@@ -284,7 +286,7 @@ fun MainScreen(vm: PlayerViewModel) {
                     }
                 },
                 confirmButton = {
-                    if (backup.cancellable) TextButton(onClick = vm::cancelBackup) { Text("Cancel") }
+                    if (backup.cancellable) TextButton(onClick = vm::cancelBackup) { Text(stringResource(R.string.cancel)) }
                 },
             )
         }
@@ -334,11 +336,16 @@ private fun MainTabBar(selected: MainTab, onSelect: (MainTab) -> Unit) {
                 MainTab.Search -> Icons.Rounded.Search
                 MainTab.Library -> Icons.Rounded.LibraryMusic
             }
+            val label = when (tab) {
+                MainTab.Home -> stringResource(R.string.tab_home)
+                MainTab.Search -> stringResource(R.string.tab_search)
+                MainTab.Library -> stringResource(R.string.tab_library)
+            }
             NavigationBarItem(
                 selected = tab == selected,
                 onClick = { onSelect(tab) },
                 icon = { Icon(icon, contentDescription = null) },
-                label = { Text(tab.label, fontSize = 11.sp, maxLines = 1) },
+                label = { Text(label, fontSize = 11.sp, maxLines = 1) },
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = Color.White,
                     selectedTextColor = Color.White,

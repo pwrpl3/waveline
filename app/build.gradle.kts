@@ -23,9 +23,9 @@ android {
         }
     }
 
-    // The app UI is English-only; strip unused locale tables from AndroidX/Material dependencies.
+    // Keep only supported app locales to strip unused translations from dependencies.
     androidResources {
-        localeFilters += listOf("en")
+        localeFilters += listOf("en", "tr")
     }
 
     // A fixed signing key keeps every CI build upgradeable in place. It is a throw-away

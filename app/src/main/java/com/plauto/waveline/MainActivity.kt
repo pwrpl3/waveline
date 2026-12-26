@@ -36,13 +36,18 @@ class MainActivity : ComponentActivity() {
             val initial = viewModel.ui.value.settings
             val themeFlow = remember(viewModel) {
                 viewModel.ui
-                    .map { Triple(it.settings.font, it.settings.accent, it.settings.theme) }
+                    .map { s -> listOf(s.settings.font, s.settings.accent, s.settings.theme, s.settings.language) }
                     .distinctUntilChanged()
             }
-            val (font, accent, theme) = themeFlow.collectAsStateWithLifecycle(
-                initialValue = Triple(initial.font, initial.accent, initial.theme),
-            ).value
-            WavelineTheme(font = font, accent = accent, theme = theme) {
+            val current by themeFlow.collectAsStateWithLifecycle(
+                initialValue = listOf(initial.font, initial.accent, initial.theme, initial.language),
+            )
+            WavelineTheme(
+                font = current[0] as com.plauto.waveline.data.AppFont,
+                accent = current[1] as com.plauto.waveline.data.AccentColor,
+                theme = current[2] as com.plauto.waveline.data.BackgroundTheme,
+                language = current[3] as com.plauto.waveline.data.AppLanguage,
+            ) {
                 // Android 13+: the media notification needs the runtime notification permission.
                 val notificationPermission = rememberLauncherForActivityResult(
                     ActivityResultContracts.RequestPermission(),

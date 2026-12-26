@@ -44,10 +44,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.plauto.waveline.R
 import com.plauto.waveline.data.LibraryIndex
 import com.plauto.waveline.data.PlaySource
 import com.plauto.waveline.data.SearchEngine
@@ -96,7 +98,7 @@ fun SearchScreen(ui: PlayerUi, index: LibraryIndex, actions: AppActions) {
 
     Column(Modifier.fillMaxSize()) {
         Text(
-            "Search",
+            stringResource(R.string.tab_search),
             color = Color.White,
             fontSize = 28.sp,
             fontWeight = FontWeight.Bold,
@@ -106,8 +108,8 @@ fun SearchScreen(ui: PlayerUi, index: LibraryIndex, actions: AppActions) {
             Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Pill("Library", selected = !online) { online = false }
-            Pill("YouTube", selected = online) { searchYouTube() }
+            Pill(stringResource(R.string.tab_library), selected = !online) { online = false }
+            Pill(stringResource(R.string.search_youtube), selected = online) { searchYouTube() }
         }
         OutlinedTextField(
             value = query,
@@ -115,12 +117,12 @@ fun SearchScreen(ui: PlayerUi, index: LibraryIndex, actions: AppActions) {
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             singleLine = true,
             shape = RoundedCornerShape(12.dp),
-            placeholder = { Text(if (online) "Search YouTube or paste a link\u2026" else "Songs, artists, albums, moods\u2026") },
+            placeholder = { Text(if (online) "YouTube\u2026" else stringResource(R.string.search_placeholder)) },
             leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
             trailingIcon = {
                 if (query.isNotEmpty()) {
                     IconButton(onClick = { query = "" }) {
-                        Icon(Icons.Rounded.Close, contentDescription = "Clear search")
+                        Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.clear))
                     }
                 }
             },
