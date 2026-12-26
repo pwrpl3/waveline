@@ -38,7 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -75,12 +74,12 @@ fun SettingsScreen(ui: PlayerUi, actions: AppActions) {
             IconButton(onClick = actions.back) {
                 Icon(
                     Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = stringResource(R.string.back),
+                    contentDescription = str(R.string.back),
                     tint = Color.White,
                 )
             }
             Text(
-                stringResource(R.string.settings_title),
+                str(R.string.settings_title),
                 color = Color.White,
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
@@ -93,8 +92,8 @@ fun SettingsScreen(ui: PlayerUi, actions: AppActions) {
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             item(key = "appearance") {
-                SettingsSection(stringResource(R.string.settings_appearance)) {
-                    SettingsSubheader(stringResource(R.string.settings_language))
+                SettingsSection(str(R.string.settings_appearance)) {
+                    SettingsSubheader(str(R.string.settings_language))
                     Row(
                         Modifier
                             .fillMaxWidth()
@@ -104,7 +103,7 @@ fun SettingsScreen(ui: PlayerUi, actions: AppActions) {
                         AppLanguage.entries.forEach { option ->
                             val selected = settings.language == option
                             val label = if (option == AppLanguage.SYSTEM) {
-                                stringResource(R.string.settings_language_system)
+                                str(R.string.settings_language_system)
                             } else {
                                 option.nativeLabel
                             }
@@ -129,7 +128,7 @@ fun SettingsScreen(ui: PlayerUi, actions: AppActions) {
                     }
 
                     SettingsDivider()
-                    SettingsSubheader(stringResource(R.string.settings_accent_color))
+                    SettingsSubheader(str(R.string.settings_accent_color))
                     Row(
                         Modifier
                             .fillMaxWidth()
@@ -139,7 +138,7 @@ fun SettingsScreen(ui: PlayerUi, actions: AppActions) {
                         AccentColor.entries.forEach { preset ->
                             val selected = settings.accent == preset
                             val swatch = Color(preset.argb)
-                            val accentLabel = stringResource(accentLabelRes(preset))
+                            val accentLabel = str(accentLabelRes(preset))
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 modifier = Modifier
@@ -179,16 +178,16 @@ fun SettingsScreen(ui: PlayerUi, actions: AppActions) {
                     }
 
                     SettingsDivider()
-                    SettingsSubheader(stringResource(R.string.settings_bg_theme))
+                    SettingsSubheader(str(R.string.settings_bg_theme))
                     BackgroundTheme.entries.forEachIndexed { index, option ->
                         if (index > 0) SettingsDivider()
                         val title = when (option) {
-                            BackgroundTheme.MATTE_DARK -> stringResource(R.string.theme_matte)
-                            BackgroundTheme.AMOLED -> stringResource(R.string.theme_amoled)
+                            BackgroundTheme.MATTE_DARK -> str(R.string.theme_matte)
+                            BackgroundTheme.AMOLED -> str(R.string.theme_amoled)
                         }
                         val subtitle = when (option) {
-                            BackgroundTheme.MATTE_DARK -> stringResource(R.string.theme_matte_sub)
-                            BackgroundTheme.AMOLED -> stringResource(R.string.theme_amoled_sub)
+                            BackgroundTheme.MATTE_DARK -> str(R.string.theme_matte_sub)
+                            BackgroundTheme.AMOLED -> str(R.string.theme_amoled_sub)
                         }
                         SettingsOptionRow(
                             title = title,
@@ -199,20 +198,20 @@ fun SettingsScreen(ui: PlayerUi, actions: AppActions) {
                     }
 
                     SettingsDivider()
-                    SettingsSubheader(stringResource(R.string.settings_font))
+                    SettingsSubheader(str(R.string.settings_font))
                     AppFont.entries.forEachIndexed { index, option ->
                         if (index > 0) SettingsDivider()
                         val title = when (option) {
-                            AppFont.SF_PRO -> stringResource(R.string.font_sf_pro)
-                            AppFont.SYSTEM -> stringResource(R.string.font_system)
+                            AppFont.SF_PRO -> str(R.string.font_sf_pro)
+                            AppFont.SYSTEM -> str(R.string.font_system)
                         }
                         val subtitle = when (option) {
                             AppFont.SF_PRO -> if (bundledFont) {
-                                stringResource(R.string.font_sf_pro_bundled)
+                                str(R.string.font_sf_pro_bundled)
                             } else {
-                                stringResource(R.string.font_sf_pro_missing)
+                                str(R.string.font_sf_pro_missing)
                             }
-                            AppFont.SYSTEM -> stringResource(R.string.font_system_sub)
+                            AppFont.SYSTEM -> str(R.string.font_system_sub)
                         }
                         SettingsOptionRow(
                             title = title,
@@ -223,7 +222,7 @@ fun SettingsScreen(ui: PlayerUi, actions: AppActions) {
                     }
 
                     SettingsDivider()
-                    SettingsSubheader(stringResource(R.string.settings_lyrics_align))
+                    SettingsSubheader(str(R.string.settings_lyrics_align))
                     Row(
                         Modifier
                             .fillMaxWidth()
@@ -233,8 +232,8 @@ fun SettingsScreen(ui: PlayerUi, actions: AppActions) {
                         LyricsAlign.entries.forEach { option ->
                             val selected = settings.lyricsAlign == option
                             val label = when (option) {
-                                LyricsAlign.LEFT -> stringResource(R.string.align_left)
-                                LyricsAlign.CENTER -> stringResource(R.string.align_center)
+                                LyricsAlign.LEFT -> str(R.string.align_left)
+                                LyricsAlign.CENTER -> str(R.string.align_center)
                             }
                             Box(
                                 Modifier
@@ -257,16 +256,16 @@ fun SettingsScreen(ui: PlayerUi, actions: AppActions) {
 
                     SettingsDivider()
                     SettingsToggleRow(
-                        title = stringResource(R.string.settings_ambient_bg),
-                        subtitle = stringResource(R.string.settings_ambient_bg_sub),
+                        title = str(R.string.settings_ambient_bg),
+                        subtitle = str(R.string.settings_ambient_bg_sub),
                         checked = settings.ambientPlayerBg,
                         onCheckedChange = vm::setAmbientPlayerBg,
                     )
 
                     SettingsDivider()
                     SettingsToggleRow(
-                        title = stringResource(R.string.settings_waveform_anim),
-                        subtitle = stringResource(R.string.settings_waveform_anim_sub),
+                        title = str(R.string.settings_waveform_anim),
+                        subtitle = str(R.string.settings_waveform_anim_sub),
                         checked = settings.waveformAnimation,
                         onCheckedChange = vm::setWaveformAnimation,
                     )
@@ -274,7 +273,7 @@ fun SettingsScreen(ui: PlayerUi, actions: AppActions) {
             }
 
             item(key = "ytdlp") {
-                SettingsSection(stringResource(R.string.settings_ytdlp)) {
+                SettingsSection(str(R.string.settings_ytdlp)) {
                     Row(
                         Modifier
                             .fillMaxWidth()
@@ -283,12 +282,12 @@ fun SettingsScreen(ui: PlayerUi, actions: AppActions) {
                     ) {
                         Column(Modifier.weight(1f)) {
                             Text(
-                                stringResource(R.string.settings_ytdlp_version),
+                                str(R.string.settings_ytdlp_version),
                                 color = Color.White,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Medium,
                             )
-                            val versionText = ui.ytdlp.version ?: stringResource(R.string.settings_loading)
+                            val versionText = ui.ytdlp.version ?: str(R.string.settings_loading)
                             Text(versionText, color = WaveColors.TextSecondary, fontSize = 13.sp)
                             ui.ytdlp.message?.let { msg ->
                                 Spacer(Modifier.height(4.dp))
@@ -305,7 +304,7 @@ fun SettingsScreen(ui: PlayerUi, actions: AppActions) {
                             val busy = ui.downloads.any { it.pending }
                             TextButton(onClick = vm::updateYtDlp, enabled = !busy) {
                                 Text(
-                                    stringResource(R.string.settings_update),
+                                    str(R.string.settings_update),
                                     color = if (!busy) WaveColors.Accent else WaveColors.TextSecondary.copy(alpha = 0.5f),
                                     fontWeight = FontWeight.SemiBold,
                                 )
@@ -314,18 +313,18 @@ fun SettingsScreen(ui: PlayerUi, actions: AppActions) {
                     }
 
                     SettingsDivider()
-                    SettingsSubheader(stringResource(R.string.settings_audio_quality))
+                    SettingsSubheader(str(R.string.settings_audio_quality))
                     AudioQuality.entries.forEachIndexed { index, quality ->
                         if (index > 0) SettingsDivider()
                         val title = when (quality) {
-                            AudioQuality.OPUS -> stringResource(R.string.quality_opus)
-                            AudioQuality.M4A -> stringResource(R.string.quality_m4a)
-                            AudioQuality.DATA_SAVER -> stringResource(R.string.quality_data_saver)
+                            AudioQuality.OPUS -> str(R.string.quality_opus)
+                            AudioQuality.M4A -> str(R.string.quality_m4a)
+                            AudioQuality.DATA_SAVER -> str(R.string.quality_data_saver)
                         }
                         val subtitle = when (quality) {
-                            AudioQuality.OPUS -> stringResource(R.string.quality_opus_sub)
-                            AudioQuality.M4A -> stringResource(R.string.quality_m4a_sub)
-                            AudioQuality.DATA_SAVER -> stringResource(R.string.quality_data_saver_sub)
+                            AudioQuality.OPUS -> str(R.string.quality_opus_sub)
+                            AudioQuality.M4A -> str(R.string.quality_m4a_sub)
+                            AudioQuality.DATA_SAVER -> str(R.string.quality_data_saver_sub)
                         }
                         SettingsOptionRow(
                             title = title,
@@ -338,10 +337,10 @@ fun SettingsScreen(ui: PlayerUi, actions: AppActions) {
             }
 
             item(key = "playback") {
-                SettingsSection(stringResource(R.string.settings_playback)) {
+                SettingsSection(str(R.string.settings_playback)) {
                     SettingsToggleRow(
-                        title = stringResource(R.string.settings_autoplay),
-                        subtitle = stringResource(R.string.settings_autoplay_sub),
+                        title = str(R.string.settings_autoplay),
+                        subtitle = str(R.string.settings_autoplay_sub),
                         checked = settings.autoplaySimilar,
                         onCheckedChange = vm::setAutoplaySimilar,
                     )
@@ -349,39 +348,39 @@ fun SettingsScreen(ui: PlayerUi, actions: AppActions) {
             }
 
             item(key = "storage") {
-                SettingsSection(stringResource(R.string.settings_storage)) {
+                SettingsSection(str(R.string.settings_storage)) {
                     SettingsActionRow(
-                        title = stringResource(R.string.settings_listen_cache),
-                        subtitle = stringResource(R.string.settings_listen_cache_sub, formatBytes(storage.listenCacheBytes)),
-                        actionLabel = stringResource(R.string.clear),
+                        title = str(R.string.settings_listen_cache),
+                        subtitle = str(R.string.settings_listen_cache_sub, formatBytes(storage.listenCacheBytes)),
+                        actionLabel = str(R.string.clear),
                         enabled = storage.listenCacheBytes > 0L,
                         onAction = vm::clearListenCache,
                     )
                     SettingsDivider()
                     SettingsActionRow(
-                        title = stringResource(R.string.settings_lyrics_cache),
-                        subtitle = stringResource(R.string.settings_lyrics_cache_sub, formatBytes(storage.lyricsCacheBytes)),
-                        actionLabel = stringResource(R.string.clear),
+                        title = str(R.string.settings_lyrics_cache),
+                        subtitle = str(R.string.settings_lyrics_cache_sub, formatBytes(storage.lyricsCacheBytes)),
+                        actionLabel = str(R.string.clear),
                         enabled = storage.lyricsCacheBytes > 0L,
                         onAction = vm::clearLyricsCache,
                     )
                     SettingsDivider()
                     SettingsActionRow(
-                        title = stringResource(R.string.settings_waveform_cache),
-                        subtitle = stringResource(R.string.settings_waveform_cache_sub, formatBytes(storage.waveformCacheBytes)),
-                        actionLabel = stringResource(R.string.clear),
+                        title = str(R.string.settings_waveform_cache),
+                        subtitle = str(R.string.settings_waveform_cache_sub, formatBytes(storage.waveformCacheBytes)),
+                        actionLabel = str(R.string.clear),
                         enabled = storage.waveformCacheBytes > 0L,
                         onAction = vm::clearWaveformCache,
                     )
                     SettingsDivider()
                     SettingsActionRow(
-                        title = stringResource(R.string.settings_search_history),
+                        title = str(R.string.settings_search_history),
                         subtitle = if (searchCount == 1) {
-                            stringResource(R.string.settings_search_history_one)
+                            str(R.string.settings_search_history_one)
                         } else {
-                            stringResource(R.string.settings_search_history_many, searchCount)
+                            str(R.string.settings_search_history_many, searchCount)
                         },
-                        actionLabel = stringResource(R.string.clear),
+                        actionLabel = str(R.string.clear),
                         enabled = searchCount > 0,
                         onAction = {
                             vm.clearSearchHistory()
@@ -392,19 +391,19 @@ fun SettingsScreen(ui: PlayerUi, actions: AppActions) {
             }
 
             item(key = "backup") {
-                SettingsSection(stringResource(R.string.settings_backup)) {
+                SettingsSection(str(R.string.settings_backup)) {
                     SettingsActionRow(
-                        title = stringResource(R.string.export_backup),
-                        subtitle = stringResource(R.string.settings_export_sub),
-                        actionLabel = stringResource(R.string.settings_export_btn),
+                        title = str(R.string.export_backup),
+                        subtitle = str(R.string.settings_export_sub),
+                        actionLabel = str(R.string.settings_export_btn),
                         enabled = ui.backup == null,
                         onAction = actions.exportBackup,
                     )
                     SettingsDivider()
                     SettingsActionRow(
-                        title = stringResource(R.string.import_backup),
-                        subtitle = stringResource(R.string.settings_import_sub),
-                        actionLabel = stringResource(R.string.settings_import_btn),
+                        title = str(R.string.import_backup),
+                        subtitle = str(R.string.settings_import_sub),
+                        actionLabel = str(R.string.settings_import_btn),
                         enabled = ui.backup == null,
                         onAction = actions.importBackup,
                     )
@@ -412,7 +411,7 @@ fun SettingsScreen(ui: PlayerUi, actions: AppActions) {
             }
 
             item(key = "about") {
-                SettingsSection(stringResource(R.string.settings_about)) {
+                SettingsSection(str(R.string.settings_about)) {
                     Column(
                         Modifier
                             .fillMaxWidth()
@@ -420,19 +419,19 @@ fun SettingsScreen(ui: PlayerUi, actions: AppActions) {
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Text(
-                            "${stringResource(R.string.app_name)} ${BuildConfig.VERSION_NAME}",
+                            "${str(R.string.app_name)} ${BuildConfig.VERSION_NAME}",
                             color = Color.White,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold,
                         )
                         Text(
-                            stringResource(R.string.settings_build, BuildConfig.VERSION_CODE),
+                            str(R.string.settings_build, BuildConfig.VERSION_CODE),
                             color = WaveColors.TextSecondary,
                             fontSize = 13.sp,
                         )
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            stringResource(R.string.settings_font_attribution),
+                            str(R.string.settings_font_attribution),
                             color = WaveColors.TextSecondary,
                             fontSize = 12.sp,
                             lineHeight = 17.sp,
@@ -552,7 +551,7 @@ private fun SettingsOptionRow(
             Spacer(Modifier.width(12.dp))
             Icon(
                 Icons.Rounded.Check,
-                contentDescription = stringResource(R.string.selected),
+                contentDescription = str(R.string.selected),
                 tint = WaveColors.Accent,
                 modifier = Modifier.size(20.dp),
             )

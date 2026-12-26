@@ -27,7 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -85,12 +84,12 @@ fun HomeScreen(ui: PlayerUi, index: LibraryIndex, actions: AppActions) {
         return
     }
 
-    val greeting = stringResource(greetingRes)
-    val recentlyPlayedLabel = stringResource(R.string.recently_played)
-    val yourArtistsLabel = stringResource(R.string.your_artists)
-    val recentlyAddedLabel = stringResource(R.string.recently_added)
-    val yourPlaylistsLabel = stringResource(R.string.your_playlists)
-    val moreLikeLabel = seed?.let { stringResource(R.string.more_like, it.title) }
+    val greeting = str(greetingRes)
+    val recentlyPlayedLabel = str(R.string.recently_played)
+    val yourArtistsLabel = str(R.string.your_artists)
+    val recentlyAddedLabel = str(R.string.recently_added)
+    val yourPlaylistsLabel = str(R.string.your_playlists)
+    val moreLikeLabel = seed?.let { str(R.string.more_like, it.title) }
 
     LazyColumn(Modifier.fillMaxSize()) {
         item(key = "greeting") {
@@ -106,10 +105,10 @@ fun HomeScreen(ui: PlayerUi, index: LibraryIndex, actions: AppActions) {
                     modifier = Modifier.weight(1f),
                 )
                 IconButton(onClick = { actions.openDownload("") }) {
-                    Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.download_music), tint = Color.White)
+                    Icon(Icons.Rounded.Add, contentDescription = str(R.string.download_music), tint = Color.White)
                 }
                 IconButton(onClick = { actions.navigate(Route.Settings) }) {
-                    Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.settings_title), tint = Color.White)
+                    Icon(Icons.Rounded.Settings, contentDescription = str(R.string.settings_title), tint = Color.White)
                 }
             }
         }
@@ -120,8 +119,8 @@ fun HomeScreen(ui: PlayerUi, index: LibraryIndex, actions: AppActions) {
                     Modifier.fillMaxWidth().padding(top = 48.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    EmptyHint(stringResource(R.string.home_empty_hint))
-                    Button(onClick = { actions.openDownload("") }) { Text(stringResource(R.string.download_music)) }
+                    EmptyHint(str(R.string.home_empty_hint))
+                    Button(onClick = { actions.openDownload("") }) { Text(str(R.string.download_music)) }
                 }
             }
             return@LazyColumn
@@ -191,7 +190,7 @@ private fun QuickAccess(
     byId: Map<String, Track>,
     actions: AppActions,
 ) {
-    val likedLabel = stringResource(R.string.liked_songs)
+    val likedLabel = str(R.string.liked_songs)
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp)) {
         val tiles = buildList<QuickTile> {
             add(

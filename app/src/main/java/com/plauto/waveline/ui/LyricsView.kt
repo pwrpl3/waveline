@@ -57,7 +57,6 @@ import com.plauto.waveline.data.LrcParser
 import com.plauto.waveline.data.LyricLine
 import com.plauto.waveline.data.Lyrics
 import com.plauto.waveline.data.LyricsState
-import androidx.compose.ui.res.stringResource
 import com.plauto.waveline.R
 import com.plauto.waveline.data.LyricsAlign
 import com.plauto.waveline.data.SyncDelay
@@ -86,18 +85,18 @@ fun LyricsPanel(
                     strokeWidth = 3.dp,
                     modifier = Modifier.padding(bottom = 16.dp),
                 )
-                Text(stringResource(R.string.lyrics_loading), color = Color.White.copy(alpha = 0.6f), fontSize = 16.sp)
+                Text(str(R.string.lyrics_loading), color = Color.White.copy(alpha = 0.6f), fontSize = 16.sp)
             }
             is LyricsState.Missing -> CenterMessage {
                 Text(
-                    stringResource(R.string.lyrics_missing_title),
+                    str(R.string.lyrics_missing_title),
                     color = Color.White,
                     fontSize = 26.sp,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                 )
                 Text(
-                    stringResource(R.string.lyrics_missing_body, track?.title.orEmpty()),
+                    str(R.string.lyrics_missing_body, track?.title.orEmpty()),
                     color = Color.White.copy(alpha = 0.6f),
                     fontSize = 15.sp,
                     textAlign = TextAlign.Center,
@@ -120,7 +119,7 @@ fun LyricsPanel(
                 key(track?.id) {
                     when {
                         lyrics.instrumental && !lyrics.hasSynced && lyrics.plain == null -> CenterMessage {
-                            Text(stringResource(R.string.lyrics_instrumental), color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                            Text(str(R.string.lyrics_instrumental), color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
                         }
                         lyrics.hasSynced -> SyncedLyrics(lyrics.synced, position, fontSize, delayMs, align, onSeek, onSyncLine)
                         else -> PlainLyrics(lyrics, fontSize, align)
@@ -145,7 +144,7 @@ private fun RetryButton(onClick: () -> Unit) {
     Button(
         onClick = onClick,
         colors = ButtonDefaults.buttonColors(containerColor = Color.White.copy(alpha = 0.14f), contentColor = Color.White),
-    ) { Text(stringResource(R.string.retry)) }
+    ) { Text(str(R.string.retry)) }
 }
 
 private const val LOOKAHEAD_MS = 100L
@@ -286,7 +285,7 @@ private fun PlainLyrics(lyrics: Lyrics, fontSize: TextUnit, align: LyricsAlign) 
     ) {
         item {
             Text(
-                stringResource(R.string.lyrics_unsynced),
+                str(R.string.lyrics_unsynced),
                 color = MaterialTheme.colorScheme.primary,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,

@@ -37,7 +37,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -96,9 +95,9 @@ fun LibraryScreen(ui: PlayerUi, index: LibraryIndex, actions: AppActions) {
     }
     val songIds = remember(songs) { songs.map { it.id } }
 
-    val playlistLabel = stringResource(R.string.playlist_label)
-    val artistLabel = stringResource(R.string.artist_label)
-    val likedSongsLabel = stringResource(R.string.liked_songs)
+    val playlistLabel = str(R.string.playlist_label)
+    val artistLabel = str(R.string.artist_label)
+    val likedSongsLabel = str(R.string.liked_songs)
 
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -106,36 +105,36 @@ fun LibraryScreen(ui: PlayerUi, index: LibraryIndex, actions: AppActions) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                stringResource(R.string.tab_library),
+                str(R.string.tab_library),
                 color = Color.White,
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f),
             )
             IconButton(onClick = { actions.navigate(Route.Settings) }) {
-                Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.settings_title), tint = Color.White)
+                Icon(Icons.Rounded.Settings, contentDescription = str(R.string.settings_title), tint = Color.White)
             }
             Box {
                 IconButton(onClick = { addMenu = true }) {
-                    Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.download_music), tint = Color.White)
+                    Icon(Icons.Rounded.Add, contentDescription = str(R.string.download_music), tint = Color.White)
                 }
                 DropdownMenu(expanded = addMenu, onDismissRequest = { addMenu = false }) {
                     DropdownMenuItem(
-                        text = { Text(stringResource(R.string.new_playlist)) },
+                        text = { Text(str(R.string.new_playlist)) },
                         onClick = {
                             addMenu = false
                             actions.openCreatePlaylist(emptyList(), true)
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text(stringResource(R.string.import_playlist)) },
+                        text = { Text(str(R.string.import_playlist)) },
                         onClick = {
                             addMenu = false
                             showImport = true
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text(stringResource(R.string.download_music)) },
+                        text = { Text(str(R.string.download_music)) },
                         onClick = {
                             addMenu = false
                             actions.openDownload("")
@@ -145,18 +144,18 @@ fun LibraryScreen(ui: PlayerUi, index: LibraryIndex, actions: AppActions) {
             }
             Box {
                 IconButton(onClick = { moreMenu = true }) {
-                    Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.tab_library), tint = Color.White)
+                    Icon(Icons.Rounded.MoreVert, contentDescription = str(R.string.tab_library), tint = Color.White)
                 }
                 DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
                     DropdownMenuItem(
-                        text = { Text(stringResource(R.string.export_backup)) },
+                        text = { Text(str(R.string.export_backup)) },
                         onClick = {
                             moreMenu = false
                             actions.exportBackup()
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text(stringResource(R.string.import_backup)) },
+                        text = { Text(str(R.string.import_backup)) },
                         onClick = {
                             moreMenu = false
                             actions.importBackup()
@@ -175,11 +174,11 @@ fun LibraryScreen(ui: PlayerUi, index: LibraryIndex, actions: AppActions) {
         ) {
             for (option in LibraryFilter.entries) {
                 val filterLabel = when (option) {
-                    LibraryFilter.All -> stringResource(R.string.filter_all)
-                    LibraryFilter.Playlists -> stringResource(R.string.filter_playlists)
-                    LibraryFilter.Artists -> stringResource(R.string.filter_artists)
-                    LibraryFilter.Albums -> stringResource(R.string.filter_albums)
-                    LibraryFilter.Songs -> stringResource(R.string.filter_songs)
+                    LibraryFilter.All -> str(R.string.filter_all)
+                    LibraryFilter.Playlists -> str(R.string.filter_playlists)
+                    LibraryFilter.Artists -> str(R.string.filter_artists)
+                    LibraryFilter.Albums -> str(R.string.filter_albums)
+                    LibraryFilter.Songs -> str(R.string.filter_songs)
                 }
                 Pill(filterLabel, selected = option == filter) { filterOrdinal = option.ordinal }
             }
@@ -190,7 +189,7 @@ fun LibraryScreen(ui: PlayerUi, index: LibraryIndex, actions: AppActions) {
                 Icon(Icons.Rounded.SwapVert, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    if (alphabetical) stringResource(R.string.sort_az) else stringResource(R.string.sort_recents),
+                    if (alphabetical) str(R.string.sort_az) else str(R.string.sort_recents),
                     color = Color.White,
                     fontSize = 13.sp,
                 )
@@ -232,9 +231,9 @@ fun LibraryScreen(ui: PlayerUi, index: LibraryIndex, actions: AppActions) {
                 if (playlists.isEmpty() && filter == LibraryFilter.Playlists) {
                     item(key = "no-playlists") {
                         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                            EmptyHint(stringResource(R.string.empty_playlists))
+                            EmptyHint(str(R.string.empty_playlists))
                             Button(onClick = { actions.openCreatePlaylist(emptyList(), true) }) {
-                                Text(stringResource(R.string.new_playlist))
+                                Text(str(R.string.new_playlist))
                             }
                         }
                     }

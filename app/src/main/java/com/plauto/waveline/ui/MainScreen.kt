@@ -54,7 +54,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -278,7 +277,7 @@ fun MainScreen(vm: PlayerViewModel) {
         ui.backup?.let { backup ->
             AlertDialog(
                 onDismissRequest = {}, // only Cancel ends it
-                title = { Text(stringResource(R.string.backup_title)) },
+                title = { Text(str(R.string.backup_title)) },
                 text = {
                     Column {
                         Text(backup.message)
@@ -286,7 +285,7 @@ fun MainScreen(vm: PlayerViewModel) {
                     }
                 },
                 confirmButton = {
-                    if (backup.cancellable) TextButton(onClick = vm::cancelBackup) { Text(stringResource(R.string.cancel)) }
+                    if (backup.cancellable) TextButton(onClick = vm::cancelBackup) { Text(str(R.string.cancel)) }
                 },
             )
         }
@@ -337,9 +336,9 @@ private fun MainTabBar(selected: MainTab, onSelect: (MainTab) -> Unit) {
                 MainTab.Library -> Icons.Rounded.LibraryMusic
             }
             val label = when (tab) {
-                MainTab.Home -> stringResource(R.string.tab_home)
-                MainTab.Search -> stringResource(R.string.tab_search)
-                MainTab.Library -> stringResource(R.string.tab_library)
+                MainTab.Home -> str(R.string.tab_home)
+                MainTab.Search -> str(R.string.tab_search)
+                MainTab.Library -> str(R.string.tab_library)
             }
             NavigationBarItem(
                 selected = tab == selected,

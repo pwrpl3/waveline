@@ -1,11 +1,14 @@
 package com.plauto.waveline.ui
 
 import android.content.res.Configuration
+import android.content.res.Resources
+import androidx.annotation.StringRes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -18,6 +21,17 @@ import com.plauto.waveline.data.AppFont
 import com.plauto.waveline.data.AppLanguage
 import com.plauto.waveline.data.BackgroundTheme
 import java.util.Locale
+
+/** Locale-overridden Resources for live in-app language switching without replacing the Activity LocalContext. */
+val LocalAppResources = compositionLocalOf<Resources?> { null }
+
+@Composable
+fun str(@StringRes id: Int): String =
+    (LocalAppResources.current ?: LocalContext.current.resources).getString(id)
+
+@Composable
+fun str(@StringRes id: Int, vararg args: Any): String =
+    (LocalAppResources.current ?: LocalContext.current.resources).getString(id, *args)
 
 object WaveColors {
     var Background by mutableStateOf(Color(0xFF0B0B0D))
@@ -66,21 +80,19 @@ fun WavelineTheme(
         WaveColors.SurfaceHigh = Color(0xFF222228)
     }
 
-    val baseContext = LocalContext.current
+    val context = LocalContext.current
     val baseConfig = LocalConfiguration.current
-    val localizedConfig = remember(baseConfig, language) {
+    val localizedResources = remember(context, baseConfig, language) {
         if (language.tag == null) {
-            baseConfig
+            context.resources
         } else {
-            Configuration(baseConfig).apply { setLocale(Locale(language.tag)) }
+            val config = Configuration(baseConfig).apply { setLocale(Locale(language.tag)) }
+            context.createConfigurationContext(config).resources
         }
-    }
-    val localizedContext = remember(baseContext, localizedConfig, language) {
-        if (language.tag == null) baseContext else baseContext.createConfigurationContext(localizedConfig)
     }
 
     // SF Pro Display Bold (or Inter Bold) if a copy was added to assets/fonts and selected, else the system font.
-    val customFamily = remember(baseContext) { loadMainFont(baseContext) }
+    val customFamily = remember(context) { loadMainFont(context) }
     val typography = remember(font, customFamily) {
         if (font == AppFont.SF_PRO && customFamily != null) {
             Typography().withFontFamily(customFamily)
@@ -89,10 +101,7 @@ fun WavelineTheme(
         }
     }
 
-    CompositionLocalProvider(
-        LocalContext provides localizedContext,
-        LocalConfiguration provides localizedConfig,
-    ) {
+    CompositionLocalProvider(LocalAppResources provides localizedResources) {
         MaterialTheme(
             typography = typography,
             colorScheme = darkColorScheme(
