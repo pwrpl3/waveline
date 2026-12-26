@@ -13,9 +13,14 @@
     <!-- Android 13+: runtime permission for the playback notification (requested in MainActivity). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Legacy Android 7–9 (API 24–28): needed only for "Save to Music folder" before scoped storage. -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
+
     <!--
-        No storage permission is needed: downloads live in app-specific storage, and
-        "Save to Music folder" goes through MediaStore (scoped storage, API 29+).
+        Android 10+ (API 29+): no storage permission is needed — downloads live in app-specific
+        storage and "Save to Music folder" uses MediaStore (scoped storage).
     -->
 
     <application

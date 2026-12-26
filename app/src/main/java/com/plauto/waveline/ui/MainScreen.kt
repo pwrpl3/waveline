@@ -59,7 +59,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.plauto.waveline.data.LibraryIndex
 import com.plauto.waveline.data.Track
-import java.time.LocalDate
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /** The one modal thing on screen at a time (a bottom sheet or a dialog). */
 sealed interface AppSheet {
@@ -179,7 +181,10 @@ fun MainScreen(vm: PlayerViewModel) {
             openPlayer = { playerOpen = true },
             openQueue = { sheet = AppSheet.Queue },
             openEditSong = { sheet = AppSheet.EditSong(it) },
-            exportBackup = { exportPicker.launch("waveline-backup-${LocalDate.now()}.zip") },
+            exportBackup = {
+                val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+                exportPicker.launch("waveline-backup-$today.zip")
+            },
             // Any type: some file apps don't label zip files as such. The contents are checked anyway.
             importBackup = { importPicker.launch(arrayOf("*/*")) },
         )

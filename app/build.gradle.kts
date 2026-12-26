@@ -11,7 +11,7 @@ android {
 
     defaultConfig {
         applicationId = "com.plauto.waveline"
-        minSdk = 29
+        minSdk = 24
         targetSdk = 36
         // CI passes -PversionCode / -PversionName (see .github/workflows/build-apk.yml); local builds use these defaults.
         versionCode = (project.findProperty("versionCode") as String?)?.toIntOrNull() ?: 1
