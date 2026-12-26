@@ -579,8 +579,146 @@ def online_entries(raw):
     return out
 
 
+_YTMUSIC_SEARCH_URL = "https://music.youtube.com/youtubei/v1/search?prettyPrint=false"
+# Protobuf filter for "Songs" tab on YouTube Music (excludes vlogs, news, Shorts, podcasts).
+_YTMUSIC_SONGS_PARAMS = "EgWKAQIIAWoKEAkQBRAKEAMQBA%3D%3D"
+_DURATION_RE = re.compile(r"^(?:(\d+):)?(\d{1,2}):(\d{2})$")
+_PLAYS_RE = re.compile(r"^\d[\d.,]*\s*[KMBkmb]?\s+plays?$", re.I)
+
+
+def _parse_duration_text(text):
+    m = _DURATION_RE.match((text or "").strip())
+    if not m:
+        return 0.0
+    hours = int(m.group(1) or 0)
+    minutes = int(m.group(2))
+    seconds = int(m.group(3))
+    return float(hours * 3600 + minutes * 60 + seconds)
+
+
+def _ytmusic_video_id(item):
+    vid = (item.get("playlistItemData") or {}).get("videoId")
+    if vid and _VIDEO_ID.match(str(vid)):
+        return str(vid)
+    overlay = (item.get("overlay") or {}).get("musicItemThumbnailOverlayRenderer") or {}
+    btn = (overlay.get("content") or {}).get("musicPlayButtonRenderer") or {}
+    vid = ((btn.get("playNavigationEndpoint") or {}).get("watchEndpoint") or {}).get("videoId")
+    if vid and _VIDEO_ID.match(str(vid)):
+        return str(vid)
+    for col in item.get("flexColumns") or []:
+        runs = ((col.get("musicResponsiveListItemFlexColumnRenderer") or {}).get("text") or {}).get("runs") or []
+        for run in runs:
+            vid = ((run.get("navigationEndpoint") or {}).get("watchEndpoint") or {}).get("videoId")
+            if vid and _VIDEO_ID.match(str(vid)):
+                return str(vid)
+    return ""
+
+
+def parse_ytmusic_search(data, limit=20):
+    """Parse YouTube Music Innertube search JSON into Waveline online song entries."""
+    tabs = (((data or {}).get("contents") or {}).get("tabbedSearchResultsRenderer") or {}).get("tabs") or []
+    sections = []
+    for tab in tabs:
+        content = ((tab.get("tabRenderer") or {}).get("content") or {}).get("sectionListRenderer") or {}
+        sections.extend(content.get("contents") or [])
+
+    seen = set()
+    out = []
+    for section in sections:
+        shelf = section.get("musicShelfRenderer") or {}
+        for row in shelf.get("contents") or []:
+            item = row.get("musicResponsiveListItemRenderer") or {}
+            video_id = _ytmusic_video_id(item)
+            if not video_id or video_id in seen:
+                continue
+
+            cols = item.get("flexColumns") or []
+            title_runs = (((cols[0].get("musicResponsiveListItemFlexColumnRenderer") or {}).get("text") or {}).get("runs") or []) if cols else []
+            song_title = "".join(r.get("text") or "" for r in title_runs).strip()
+            if not song_title:
+                continue
+
+            meta_runs = (((cols[1].get("musicResponsiveListItemFlexColumnRenderer") or {}).get("text") or {}).get("runs") or []) if len(cols) > 1 else []
+            duration = 0.0
+            artist_parts = []
+            fallback_parts = []
+            for run in meta_runs:
+                txt = (run.get("text") or "").strip()
+                if not txt or txt in ("\u2022", "&", ",", "Song", "Video"):
+                    continue
+                d = _parse_duration_text(txt)
+                if d > 0:
+                    duration = d
+                    continue
+                if _PLAYS_RE.match(txt):
+                    continue
+                browse = ((run.get("navigationEndpoint") or {}).get("browseEndpoint") or {})
+                page_type = ((browse.get("browseEndpointContextSupportedConfigs") or {})
+                             .get("browseEndpointContextMusicConfig") or {}).get("pageType") or ""
+                if page_type == "MUSIC_PAGE_TYPE_ARTIST":
+                    artist_parts.append(txt)
+                elif page_type != "MUSIC_PAGE_TYPE_ALBUM":
+                    fallback_parts.append(txt)
+
+            raw_artist = ", ".join(artist_parts) if artist_parts else (fallback_parts[0] if fallback_parts else "")
+            artist = _clean_artist(raw_artist) or "Unknown artist"
+
+            thumbs = (((item.get("thumbnail") or {}).get("musicThumbnailRenderer") or {}).get("thumbnail") or {}).get("thumbnails") or []
+            thumb_url = (thumbs[-1].get("url") if thumbs else "") or ("https://i.ytimg.com/vi/%s/mqdefault.jpg" % video_id)
+            if thumb_url.startswith("//"):
+                thumb_url = "https:" + thumb_url
+
+            seen.add(video_id)
+            out.append({
+                "video_id": video_id,
+                "title": song_title,
+                "channel": artist,
+                "song": song_title,
+                "artist": artist,
+                "lookup_artist": artist if artist != "Unknown artist" else "",
+                "duration": duration,
+                "thumbnail": thumb_url,
+            })
+            if len(out) >= int(limit):
+                return out
+    return out
+
+
+def _search_ytmusic(query, limit=20):
+    """Query YouTube Music's Songs-only search endpoint. Returns [] on any error so callers can fall back."""
+    payload = json.dumps({
+        "context": {
+            "client": {
+                "clientName": "WEB_REMIX",
+                "clientVersion": "1.20250101.01.00",
+                "hl": "en",
+                "gl": "US",
+            }
+        },
+        "query": query,
+        "params": _YTMUSIC_SONGS_PARAMS,
+    }).encode("utf-8")
+    req = urllib.request.Request(
+        _YTMUSIC_SEARCH_URL,
+        data=payload,
+        headers={
+            "Content-Type": "application/json",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36",
+            "Origin": "https://music.youtube.com",
+            "Referer": "https://music.youtube.com/",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            data = json.loads(resp.read().decode("utf-8", "replace"))
+        return parse_ytmusic_search(data, limit=limit)
+    except Exception:  # noqa: BLE001
+        return []
+
+
 def search(query, limit=20):
-    """Search YouTube (or look up one pasted video). Returns a JSON string."""
+    """Search YouTube Music songs (or look up one pasted video), falling back to YouTube search. Returns JSON."""
     if not (query or "").strip():
         return json.dumps({"ok": False, "code": "invalid", "error": "Type a song name or paste a link."})
     try:
@@ -590,17 +728,20 @@ def search(query, limit=20):
         if kind == "url":
             return json.dumps({"ok": False, "code": "invalid",
                                "error": "Search opens YouTube links only. Use Add music for other sites."})
-        yt = _import_ytdlp()
         if kind == "video":
+            yt = _import_ytdlp()
             def attempt(extractor_args):
                 with yt.YoutubeDL(_query_opts({"noplaylist": True}, extractor_args)) as ydl:
                     return ydl.extract_info(target, download=False, process=False)
 
             results = online_entries([_with_clients(attempt)])
         else:
-            with yt.YoutubeDL(_query_opts({"extract_flat": "in_playlist"})) as ydl:
-                info = ydl.extract_info("ytsearch%d:%s" % (int(limit), target), download=False)
-            results = online_entries(info.get("entries"))
+            results = _search_ytmusic(target, int(limit))
+            if not results:
+                yt = _import_ytdlp()
+                with yt.YoutubeDL(_query_opts({"extract_flat": "in_playlist"})) as ydl:
+                    info = ydl.extract_info("ytsearch%d:%s" % (int(limit), target), download=False)
+                results = online_entries(info.get("entries"))
         return json.dumps({"ok": True, "results": results})
     except Exception as exc:  # noqa: BLE001
         return _failure(exc)
@@ -749,7 +890,8 @@ def download(query, out_dir, listener, audio_format=None):
     if kind == "playlist":
         return json.dumps({"ok": False, "code": "playlist", "error": NO_PLAYLISTS})
     if kind == "search":
-        target = "ytsearch1:" + target
+        top = _search_ytmusic(target, 1)
+        target = video_url(top[0]["video_id"]) if top else ("ytsearch1:" + target)
     try:
         yt = _import_ytdlp()
     except Exception as exc:

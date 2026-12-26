@@ -275,3 +275,121 @@ def test_download_stops_when_its_own_listener_is_cancelled(tmp_path):
     finally:
         b._import_ytdlp = real
     assert result["cancelled"], result
+
+
+def test_parse_ytmusic_search_extracts_songs():
+    sample = {
+        "contents": {
+            "tabbedSearchResultsRenderer": {
+                "tabs": [{
+                    "tabRenderer": {
+                        "content": {
+                            "sectionListRenderer": {
+                                "contents": [{
+                                    "musicShelfRenderer": {
+                                        "contents": [{
+                                            "musicResponsiveListItemRenderer": {
+                                                "playlistItemData": {"videoId": VID},
+                                                "flexColumns": [
+                                                    {"musicResponsiveListItemFlexColumnRenderer": {
+                                                        "text": {"runs": [{"text": "Batsın Bu Dünya"}]}
+                                                    }},
+                                                    {"musicResponsiveListItemFlexColumnRenderer": {
+                                                        "text": {"runs": [
+                                                            {
+                                                                "text": "Orhan Gencebay",
+                                                                "navigationEndpoint": {
+                                                                    "browseEndpoint": {
+                                                                        "browseEndpointContextSupportedConfigs": {
+                                                                            "browseEndpointContextMusicConfig": {
+                                                                                "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                },
+                                                            },
+                                                            {"text": " \u2022 "},
+                                                            {
+                                                                "text": "Batsın Bu Dünya",
+                                                                "navigationEndpoint": {
+                                                                    "browseEndpoint": {
+                                                                        "browseEndpointContextSupportedConfigs": {
+                                                                            "browseEndpointContextMusicConfig": {
+                                                                                "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                },
+                                                            },
+                                                            {"text": " \u2022 "},
+                                                            {"text": "5:18"},
+                                                        ]}
+                                                    }},
+                                                ],
+                                                "thumbnail": {
+                                                    "musicThumbnailRenderer": {
+                                                        "thumbnail": {
+                                                            "thumbnails": [{"url": "https://lh3.googleusercontent.com/cover=w226-h226"}]
+                                                        }
+                                                    }
+                                                },
+                                            }
+                                        }]
+                                    }
+                                }]
+                            }
+                        }
+                    }
+                }]
+            }
+        }
+    }
+    rows = b.parse_ytmusic_search(sample, limit=10)
+    assert len(rows) == 1
+    assert rows[0]["video_id"] == VID
+    assert rows[0]["song"] == "Batsın Bu Dünya"
+    assert rows[0]["artist"] == "Orhan Gencebay"
+    assert rows[0]["duration"] == 318.0
+    assert rows[0]["thumbnail"].startswith("https://lh3.googleusercontent.com/")
+
+
+def test_search_uses_ytmusic_and_falls_back_to_ytsearch():
+    real_ytm = b._search_ytmusic
+    real_imp = b._import_ytdlp
+    try:
+        # 1. When YouTube Music returns songs, yt-dlp is not even invoked.
+        b._search_ytmusic = lambda q, limit=20: [{"video_id": VID, "title": "Song", "channel": "Orhan Gencebay",
+                                                  "song": "Song", "artist": "Orhan Gencebay",
+                                                  "lookup_artist": "Orhan Gencebay", "duration": 200.0,
+                                                  "thumbnail": "https://i.ytimg.com/vi/%s/mqdefault.jpg" % VID}]
+        b._import_ytdlp = lambda: (_ for _ in ()).throw(AssertionError("should not fall back"))
+        res = json.loads(b.search("orhan"))
+        assert res["ok"] and len(res["results"]) == 1
+        assert res["results"][0]["artist"] == "Orhan Gencebay"
+
+        # 2. When YouTube Music returns empty, search falls back to ytsearch.
+        b._search_ytmusic = lambda q, limit=20: []
+
+        class FakeYdl:
+            def __init__(self, opts):
+                self.opts = opts
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def extract_info(self, target, download=False):
+                assert target.startswith("ytsearch")
+                return {"entries": [{"id": VID, "title": "Orhan Gencebay - Hatasız Kul Olmaz",
+                                     "channel": "Orhan Gencebay", "duration": 240}]}
+
+        b._import_ytdlp = lambda: type("Fake", (), {"YoutubeDL": FakeYdl})
+        res2 = json.loads(b.search("orhan"))
+        assert res2["ok"] and len(res2["results"]) == 1
+        assert res2["results"][0]["video_id"] == VID
+    finally:
+        b._search_ytmusic = real_ytm
+        b._import_ytdlp = real_imp
+
