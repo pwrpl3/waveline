@@ -59,10 +59,39 @@ def same_artist(wanted, found):
     return bool(a and b) and (a[0] in b or b[0] in a)
 
 
-def pick(candidates, artist, title, raw_title="", album="", duration=0):
-    """The picture of the best candidate that is clearly this song, or ""."""
+_SINGLE_SUFFIX = re.compile(r"\s*-\s*(?:single|ep)\s*$", re.IGNORECASE)
+
+
+def clean_album(album):
+    """Strip catalogue suffixes like ' - Single' or ' - EP' from an album title."""
+    return _SINGLE_SUFFIX.sub("", (album or "").strip()).strip()
+
+
+def is_single_album(album, title):
+    """True when [album] is empty, marked '- Single'/'- EP', or just repeats the song's own title."""
+    raw = (album or "").strip()
+    if not raw or _SINGLE_SUFFIX.search(raw):
+        return True
+    t = _squash(core_title(title))
+    a = _squash(core_title(clean_album(raw)))
+    return bool(t and a and a == t)
+
+
+def should_use_album(current_album, title, official_album):
+    """True when [official_album] is a real album title that improves on a missing or single-release tag."""
+    clean = clean_album(official_album)
+    if not clean:
+        return False
+    if not (current_album or "").strip():
+        return True
+    return is_single_album(current_album, title) and not is_single_album(clean, title)
+
+
+def pick_match(candidates, artist, title, raw_title="", album="", duration=0):
+    """Return (image_url, album_title) for the best matching studio release, or ('', '')."""
     wanted_title = _squash(core_title(title))
-    wanted_album = _squash(core_title(album))
+    prefer_wanted_album = bool((album or "").strip()) and not is_single_album(album, title)
+    wanted_album = _squash(core_title(clean_album(album))) if prefer_wanted_album else ""
     wanted_version = _version(raw_title or title)
     matches = []
     for position, c in enumerate(candidates):
@@ -72,14 +101,24 @@ def pick(candidates, artist, title, raw_title="", album="", duration=0):
                 and _version(c["title"]) == wanted_version
                 and "various" not in fold(c["album_artist"])):
             continue
+        cand_album = clean_album(c["album"])
         rank = (
-            bool(wanted_album) and _squash(core_title(c["album"])) != wanted_album,
+            bool(wanted_album) and _squash(core_title(cand_album)) != wanted_album,
             bool(_SECOND_HAND.search(fold(c["album"]))),
+            is_single_album(c["album"], title),
             bool(duration and c["duration"]) and abs(c["duration"] - duration) > 10,
             position,
         )
-        matches.append((rank, c["image"]))
-    return min(matches)[1] if matches else ""
+        matches.append((rank, c["image"], cand_album))
+    if not matches:
+        return "", ""
+    _, image, best_album = min(matches)
+    return image, best_album
+
+
+def pick(candidates, artist, title, raw_title="", album="", duration=0):
+    """The picture of the best candidate that is clearly this song, or ""."""
+    return pick_match(candidates, artist, title, raw_title, album, duration)[0]
 
 
 def _get_json(url, params):
@@ -113,15 +152,20 @@ def _deezer(term):
     } for r in data.get("data", [])]
 
 
-def find(artist, title, raw_title="", album="", duration=0):
-    """An image URL for the official cover, or "" if none is certain. Never raises."""
+def find_match(artist, title, raw_title="", album="", duration=0):
+    """Return (image_url, album_title) for the official release, or ('', '') if uncertain. Never raises."""
     main_artist = _ARTIST_SPLIT.split(artist or "")[0]
     term = " ".join([main_artist, core_title(title)] + _version_words(raw_title or title))
     for source in (_itunes, _deezer):
         try:
-            image = pick(source(term), artist, title, raw_title, album, duration)
+            image, found_album = pick_match(source(term), artist, title, raw_title, album, duration)
         except Exception:  # noqa: BLE001 - artwork must never fail a download
             continue
         if image:
-            return image
-    return ""
+            return image, found_album
+    return "", ""
+
+
+def find(artist, title, raw_title="", album="", duration=0):
+    """An image URL for the official cover, or "" if none is certain. Never raises."""
+    return find_match(artist, title, raw_title, album, duration)[0]

@@ -914,8 +914,12 @@ def download(query, out_dir, listener, audio_format=None):
             # Video pictures often differ from the real artwork. Other sites' pictures are the uploader's own.
             if info.get("extractor_key") == "Youtube" and meta["artist"] != "Unknown artist":
                 listener.onStatus(99.5, "Finding cover art")
-                official = cover_art.find(meta["artist"], meta["title"], info.get("title") or "",
-                                          meta["album"], duration or 0)
+                official, official_album = cover_art.find_match(
+                    meta["artist"], meta["title"], info.get("title") or "",
+                    meta["album"], duration or 0,
+                )
+                if official_album and cover_art.should_use_album(meta["album"], meta["title"], official_album):
+                    meta["album"] = official_album
             cover = _download_cover(info, out_dir, stem, official)
             labels = extract_tags(info)
             return json.dumps({

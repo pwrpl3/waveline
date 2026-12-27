@@ -42,9 +42,13 @@ class LibraryIndex private constructor(
         fun artistKeyOf(track: Track): String =
             TextFold.fold(primaryArtist(track)).ifEmpty { UNKNOWN_ARTIST_KEY }
 
+        private val SINGLE_SUFFIX = Regex("""\s*-\s*(?:single|ep)\s*$""", RegexOption.IGNORE_CASE)
+
+        private fun cleanAlbumName(raw: String): String = SINGLE_SUFFIX.replace(raw.trim(), "").trim()
+
         /** Null for songs without album metadata. Album names only mean something per artist. */
         fun albumKeyOf(track: Track): String? {
-            val album = TextFold.fold(track.album)
+            val album = TextFold.fold(cleanAlbumName(track.album))
             return if (album.isEmpty()) null else artistKeyOf(track) + "/" + album
         }
 
@@ -67,7 +71,7 @@ class LibraryIndex private constructor(
                     AlbumEntry(
                         key = key,
                         artistKey = artistKeyOf(first),
-                        name = first.album.trim(),
+                        name = cleanAlbumName(first.album),
                         artist = primaryArtist(first).ifBlank { "Unknown artist" },
                         // Album track numbers aren't stored; download order is the best available order.
                         tracks = group.sortedBy { it.addedAt },

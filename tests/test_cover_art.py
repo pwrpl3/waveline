@@ -56,3 +56,17 @@ def test_youtube_picture_is_used_when_the_official_one_cannot_be_saved(monkeypat
     info = {"thumbnail": "https://i.ytimg.com/x.jpg"}
     assert b._download_cover(info, str(tmp_path), "s", "https://official/x.jpg").endswith("s.cover")
     assert asked == ["https://official/x.jpg", "https://i.ytimg.com/x.jpg"]
+
+
+def test_prefers_studio_album_over_single_and_extracts_album_title():
+    found = [
+        song(title="Loser", artist="Tame Impala", album="Loser - Single", image="single-art", duration=230),
+        song(title="Loser", artist="Tame Impala", album="Deadbeat", image="album-art", duration=230),
+    ]
+    image, album = c.pick_match(found, "Tame Impala", "Loser", "Tame Impala - Loser", album="Loser", duration=230)
+    assert image == "album-art"
+    assert album == "Deadbeat"
+    assert c.should_use_album("Loser", "Loser", album)
+    assert c.should_use_album("", "Loser", album)
+    assert not c.should_use_album("Currents", "Let It Happen", "Deadbeat")
+

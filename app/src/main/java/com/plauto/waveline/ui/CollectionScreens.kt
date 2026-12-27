@@ -335,8 +335,6 @@ fun AlbumScreen(key: String, ui: PlayerUi, index: LibraryIndex, actions: AppActi
 // Artist
 // ---------------------------------------------------------------------------------------------
 
-private const val POPULAR_COUNT = 5
-
 @Composable
 fun ArtistScreen(key: String, ui: PlayerUi, index: LibraryIndex, actions: AppActions) {
     val artist = index.artist(key)
@@ -345,17 +343,12 @@ fun ArtistScreen(key: String, ui: PlayerUi, index: LibraryIndex, actions: AppAct
         return
     }
     val vm = actions.vm
-    var showAll by rememberSaveable { mutableStateOf(false) }
-
-    // "Popular" is simply what you have played the most; ties go to the newest download.
-    val ranked: List<Track> = remember(artist, ui.userData) {
-        val counts = ui.userData.playCounts
-        artist.tracks.sortedWith(compareByDescending<Track> { counts[it.id] ?: 0 }.thenByDescending { it.addedAt })
-    }
-    val rankedIds = remember(ranked) { ranked.map { it.id } }
-    val source = PlaySource(PlaySource.Kind.Artist, artist.key, artist.name)
-    val shown = if (showAll) ranked else ranked.take(POPULAR_COUNT)
     val albums: List<AlbumEntry> = remember(index, artist.key) { index.albumsOf(artist.key) }
+    val ungrouped: List<Track> = remember(artist) {
+        artist.tracks.filter { LibraryIndex.albumKeyOf(it) == null }
+    }
+    val allIds = remember(artist) { artist.tracks.map { it.id } }
+    val source = PlaySource(PlaySource.Kind.Artist, artist.key, artist.name)
 
     LazyColumn(Modifier.fillMaxSize()) {
         collectionHeader(
@@ -364,34 +357,10 @@ fun ArtistScreen(key: String, ui: PlayerUi, index: LibraryIndex, actions: AppAct
             description = "",
             canPlay = true,
             onBack = actions.back,
-            onPlay = { vm.playAll(rankedIds, shuffle = false, source) },
-            onShuffle = { vm.playAll(rankedIds, shuffle = true, source) },
+            onPlay = { vm.playAll(allIds, shuffle = false, source) },
+            onShuffle = { vm.playAll(allIds, shuffle = true, source) },
             cover = { m -> CoverArt(artist.coverPath, m, cornerDp = 100, targetPx = 500) },
         )
-        item(key = "popular-title") { SectionTitle("Popular") }
-        itemsIndexed(shown, key = { _, t -> "song/" + t.id }) { position, track ->
-            TrackRow(
-                track = track,
-                ui = ui,
-                actions = actions,
-                onClick = { vm.playFrom(rankedIds, track.id, source) },
-                number = position + 1,
-                menu = TrackMenuOptions(goToArtist = false),
-            )
-        }
-        if (ranked.size > POPULAR_COUNT) {
-            item(key = "show-toggle") {
-                TextButton(
-                    onClick = { showAll = !showAll },
-                    modifier = Modifier.padding(horizontal = 8.dp),
-                ) {
-                    Text(
-                        if (showAll) "Show less" else "Show all ${ranked.size} songs",
-                        color = WaveColors.Accent,
-                    )
-                }
-            }
-        }
         if (albums.isNotEmpty()) {
             item(key = "albums") {
                 Shelf("Albums") {
@@ -403,6 +372,39 @@ fun ArtistScreen(key: String, ui: PlayerUi, index: LibraryIndex, actions: AppAct
                         ) { m -> PlaylistCover(album.tracks, m) }
                     }
                 }
+            }
+            albums.forEach { album ->
+                val albumIds = album.tracks.map { it.id }
+                val albumSource = PlaySource(PlaySource.Kind.Album, album.key, album.name)
+                item(key = "album-header/" + album.key) {
+                    SectionTitle(album.name)
+                }
+                itemsIndexed(album.tracks, key = { _, t -> "album/${album.key}/${t.id}" }) { position, track ->
+                    TrackRow(
+                        track = track,
+                        ui = ui,
+                        actions = actions,
+                        onClick = { vm.playFrom(albumIds, track.id, albumSource) },
+                        number = position + 1,
+                        menu = TrackMenuOptions(goToArtist = false),
+                    )
+                }
+            }
+        }
+        if (ungrouped.isNotEmpty()) {
+            val otherIds = ungrouped.map { it.id }
+            item(key = "other-header") {
+                SectionTitle(if (albums.isNotEmpty()) "Other songs" else "Songs")
+            }
+            itemsIndexed(ungrouped, key = { _, t -> "other/" + t.id }) { position, track ->
+                TrackRow(
+                    track = track,
+                    ui = ui,
+                    actions = actions,
+                    onClick = { vm.playFrom(otherIds, track.id, source) },
+                    number = position + 1,
+                    menu = TrackMenuOptions(goToArtist = false),
+                )
             }
         }
         item(key = "bottom-space") { Spacer(Modifier.height(16.dp)) }
