@@ -14,10 +14,22 @@ import androidx.compose.ui.unit.sp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ImportSheet(vm: PlayerViewModel, onQueued: () -> Unit, onDismiss: () -> Unit) {
+fun ImportSheet(
+    vm: PlayerViewModel,
+    onQueued: () -> Unit,
+    onDismiss: () -> Unit,
+    initialText: String = "",
+) {
     val state by vm.playlistImport.collectAsState()
-    var text by remember { mutableStateOf("") }
+    var text by remember(initialText) { mutableStateOf(initialText) }
     var skipped by remember(state.tracks) { mutableStateOf(emptySet<Int>()) }
+
+    LaunchedEffect(initialText) {
+        if (initialText.isNotBlank()) {
+            vm.resetImport()
+            vm.readPlaylist(initialText)
+        }
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,

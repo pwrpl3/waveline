@@ -20,4 +20,20 @@ class LinksTest {
         assertFalse(Links.isLink("daft punk one more time"))
         assertFalse(Links.isLink("AC/DC thunderstruck"))
     }
+
+    @Test
+    fun recognisesImportLinks() {
+        listOf(
+            "https://open.spotify.com/playlist/0B1234567890abcdef",
+            "https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT",
+            "https://spotify.link/abc123",
+            "https://music.apple.com/us/playlist/test/pl.123",
+            "https://www.deezer.com/en/playlist/12345",
+            "https://www.youtube.com/playlist?list=PL12345",
+        ).forEach { assertTrue(it, Links.isImportLink(it)) }
+
+        assertFalse(Links.isImportLink("https://youtu.be/dQw4w9WgXcQ"))
+        assertFalse(Links.isImportLink("https://soundcloud.com/a/b"))
+        assertFalse(Links.isImportLink("orhan gencebay"))
+    }
 }

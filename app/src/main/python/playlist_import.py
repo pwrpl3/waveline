@@ -35,9 +35,15 @@ def _script(page, ident):
 
 def parse_spotify(page):
     entity = _script(page, "__NEXT_DATA__")["props"]["pageProps"]["state"]["data"]["entity"]
-    tracks = [_track(t["title"], t.get("subtitle", ""), (t.get("duration") or 0) / 1000)
-              for t in entity.get("trackList", [])]
-    return entity.get("name") or "Spotify playlist", tracks
+    track_list = entity.get("trackList")
+    if track_list:
+        tracks = [_track(t["title"], t.get("subtitle", ""), (t.get("duration") or 0) / 1000)
+                  for t in track_list]
+        return entity.get("name") or "Spotify playlist", tracks
+    if entity.get("type") == "track" and entity.get("name"):
+        artists = ", ".join(a.get("name", "") for a in (entity.get("artists") or []) if a.get("name"))
+        return entity["name"], [_track(entity["name"], artists, (entity.get("duration") or 0) / 1000)]
+    return entity.get("name") or "Spotify playlist", []
 
 
 def parse_apple(page):
@@ -124,9 +130,9 @@ def read(text):
             if host in ("open.spotify.com", "spotify.link"):
                 if host == "spotify.link":
                     url = _page(url)[1]
-                found = re.search(r"/(playlist|album)/([A-Za-z0-9]+)", url)
+                found = re.search(r"/(playlist|album|track)/([A-Za-z0-9]+)", url)
                 if not found:
-                    raise ValueError("That Spotify link isn't a playlist or album.")
+                    raise ValueError("That Spotify link isn't a playlist, album or track.")
                 name, tracks = parse_spotify(_page("https://open.spotify.com/embed/%s/%s" % found.groups())[0])
                 truncated = len(tracks) >= 100
             elif host == "music.apple.com":

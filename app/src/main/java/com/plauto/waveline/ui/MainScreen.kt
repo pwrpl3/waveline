@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.plauto.waveline.R
 import com.plauto.waveline.data.LibraryIndex
+import com.plauto.waveline.data.Links
 import com.plauto.waveline.data.Track
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -69,6 +70,7 @@ sealed interface AppSheet {
     data object None : AppSheet
     data object Queue : AppSheet
     data class Download(val prefill: String) : AppSheet
+    data class Import(val prefill: String = "") : AppSheet
     data class AddToPlaylist(val trackIds: List<String>) : AppSheet
     data class CreatePlaylist(val trackIds: List<String>, val openAfter: Boolean) : AppSheet
     data class EditPlaylist(val id: String) : AppSheet
@@ -137,7 +139,7 @@ fun MainScreen(vm: PlayerViewModel) {
     LaunchedEffect(ui.sharedText) {
         val shared = ui.sharedText
         if (shared != null) {
-            sheet = AppSheet.Download(shared)
+            sheet = if (Links.isImportLink(shared)) AppSheet.Import(shared) else AppSheet.Download(shared)
             // The sheet now holds the text. Consuming it here means sharing the same link again still reopens the sheet.
             vm.consumeSharedText()
         }
@@ -388,7 +390,14 @@ private fun Sheets(
             ytdlp = ui.ytdlp,
             initialText = sheet.prefill,
             onSearch = vm::searchForDownload,
-            onStart = vm::startDownload,
+            onStart = { query ->
+                if (Links.isImportLink(query)) {
+                    vm.clearDownloadSearch()
+                    onSheetChange(AppSheet.Import(query))
+                } else {
+                    vm.startDownload(query)
+                }
+            },
             onCancel = vm::cancelDownload,
             onRetry = vm::retryDownload,
             onCancelAll = vm::cancelAllDownloads,
@@ -398,6 +407,16 @@ private fun Sheets(
                 close()
                 vm.consumeSharedText()
                 vm.clearDownloadSearch()
+            },
+        )
+
+        is AppSheet.Import -> ImportSheet(
+            vm = vm,
+            initialText = sheet.prefill,
+            onQueued = { onSheetChange(AppSheet.Download("")) },
+            onDismiss = {
+                close()
+                vm.cancelImport()
             },
         )
 

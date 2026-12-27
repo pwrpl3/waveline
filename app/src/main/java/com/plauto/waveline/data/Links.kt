@@ -8,5 +8,14 @@ object Links {
         RegexOption.IGNORE_CASE,
     )
 
+    private val IMPORT_LINK = Regex(
+        "(?:open\\.spotify\\.com|spotify\\.link|music\\.apple\\.com|(?:www\\.)?deezer\\.com|deezer\\.page\\.link)/\\S+|" +
+            "(?:(?:www|m|music)\\.)?youtube\\.com/playlist\\?\\S*list=",
+        RegexOption.IGNORE_CASE,
+    )
+
     fun isLink(text: String): Boolean = LINK.containsMatchIn(text)
+
+    /** True for playlist/catalog links that should be read via playlist_import instead of direct yt-dlp. */
+    fun isImportLink(text: String): Boolean = IMPORT_LINK.containsMatchIn(text)
 }
