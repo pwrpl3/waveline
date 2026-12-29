@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.plauto.waveline.R
 import com.plauto.waveline.SleepState
 import com.plauto.waveline.data.SyncDelay
 import kotlinx.coroutines.coroutineScope
@@ -47,13 +48,15 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * Everything about the current song's lyrics: their timing, picking another version and reloading.
- * It is a small window, so the lyrics stay visible while adjusting. Hold - or + to repeat.
+ * Everything about the current song's lyrics: turning lyrics on/off, their timing, picking another version and reloading.
+ * When lyrics are off, tapping the icon turns them right back on; when on, it opens the lyrics controls menu.
  */
 @Composable
 fun LyricsMenu(
+    showLyrics: Boolean,
     delayMs: Int,
     enabled: Boolean,
+    onToggleLyrics: () -> Unit,
     onStep: (Int) -> Unit,
     onReset: () -> Unit,
     onChoose: () -> Unit,
@@ -61,21 +64,35 @@ fun LyricsMenu(
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { open = true }, enabled = enabled) {
+        IconButton(
+            onClick = {
+                if (!showLyrics) onToggleLyrics() else open = true
+            },
+            enabled = enabled,
+        ) {
             Icon(
                 Icons.Rounded.Lyrics,
-                contentDescription = "Lyrics, delay " + SyncDelay.label(delayMs),
-                tint = if (delayMs == 0) Color.White.copy(alpha = 0.55f) else WaveColors.Accent,
+                contentDescription = if (showLyrics) str(R.string.lyrics_menu_hide) else str(R.string.lyrics_menu_show),
+                tint = when {
+                    !showLyrics -> Color.White.copy(alpha = 0.4f)
+                    delayMs != 0 -> WaveColors.Accent
+                    else -> Color.White
+                },
             )
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(if (showLyrics) str(R.string.lyrics_menu_hide) else str(R.string.lyrics_menu_show)) },
+                onClick = { open = false; onToggleLyrics() },
+            )
+            HorizontalDivider()
             Column(
                 Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text("Delay for this song", color = WaveColors.TextSecondary, fontSize = 13.sp)
+                Text(str(R.string.lyrics_delay_title), color = WaveColors.TextSecondary, fontSize = 13.sp)
                 Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    StepButton("\u2212", "Show lyrics 25 milliseconds earlier") { onStep(-1) }
+                    StepButton("\u2212", str(R.string.lyrics_delay_earlier)) { onStep(-1) }
                     Text(
                         SyncDelay.label(delayMs),
                         color = if (delayMs == 0) Color.White else WaveColors.Accent,
@@ -84,16 +101,16 @@ fun LyricsMenu(
                         textAlign = TextAlign.Center,
                         modifier = Modifier
                             .width(96.dp)
-                            .clickable(onClickLabel = "Reset to 0 milliseconds", onClick = onReset),
+                            .clickable(onClickLabel = str(R.string.lyrics_delay_reset), onClick = onReset),
                     )
-                    StepButton("+", "Show lyrics 25 milliseconds later") { onStep(1) }
+                    StepButton("+", str(R.string.lyrics_delay_later)) { onStep(1) }
                 }
-                Text("Tap the value to reset", color = WaveColors.TextSecondary, fontSize = 11.sp)
-                Text("Or hold a line as it is sung", color = WaveColors.TextSecondary, fontSize = 11.sp)
+                Text(str(R.string.lyrics_delay_tap_reset), color = WaveColors.TextSecondary, fontSize = 11.sp)
+                Text(str(R.string.lyrics_delay_hold_line), color = WaveColors.TextSecondary, fontSize = 11.sp)
             }
             HorizontalDivider()
-            DropdownMenuItem(text = { Text("Choose lyrics\u2026") }, onClick = { open = false; onChoose() })
-            DropdownMenuItem(text = { Text("Reload lyrics") }, onClick = { open = false; onReload() })
+            DropdownMenuItem(text = { Text(str(R.string.lyrics_menu_choose)) }, onClick = { open = false; onChoose() })
+            DropdownMenuItem(text = { Text(str(R.string.lyrics_menu_reload)) }, onClick = { open = false; onReload() })
         }
     }
 }
@@ -106,17 +123,17 @@ fun SleepTimerButton(state: SleepState?, onMinutes: (Int) -> Unit, onEndOfSong: 
         IconButton(onClick = { open = true }) {
             Icon(
                 Icons.Rounded.Bedtime,
-                contentDescription = if (state == null) "Sleep timer" else "Sleep timer, on",
+                contentDescription = str(R.string.sleep_timer),
                 tint = if (state == null) Color.White.copy(alpha = 0.55f) else WaveColors.Accent,
             )
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             val status = when (state) {
-                null -> "Pause after"
-                is SleepState.EndOfSong -> "Pauses after this song"
+                null -> str(R.string.sleep_pause_after)
+                is SleepState.EndOfSong -> str(R.string.sleep_pauses_after_song)
                 is SleepState.Until -> {
                     val left = (state.endsAt - SystemClock.elapsedRealtime()).coerceAtLeast(0L)
-                    "Pauses in ${(left + 59_999) / 60_000} min"
+                    str(R.string.sleep_pauses_in_min, (left + 59_999) / 60_000)
                 }
             }
             Text(
@@ -126,11 +143,14 @@ fun SleepTimerButton(state: SleepState?, onMinutes: (Int) -> Unit, onEndOfSong: 
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
             )
             for (minutes in listOf(15, 30, 45, 60)) {
-                DropdownMenuItem(text = { Text("$minutes minutes") }, onClick = { open = false; onMinutes(minutes) })
+                DropdownMenuItem(
+                    text = { Text(str(R.string.sleep_minutes, minutes)) },
+                    onClick = { open = false; onMinutes(minutes) },
+                )
             }
-            DropdownMenuItem(text = { Text("End of this song") }, onClick = { open = false; onEndOfSong() })
+            DropdownMenuItem(text = { Text(str(R.string.sleep_end_of_song)) }, onClick = { open = false; onEndOfSong() })
             if (state != null) {
-                DropdownMenuItem(text = { Text("Turn off") }, onClick = { open = false; onOff() })
+                DropdownMenuItem(text = { Text(str(R.string.sleep_turn_off)) }, onClick = { open = false; onOff() })
             }
         }
     }

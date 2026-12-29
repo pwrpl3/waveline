@@ -30,6 +30,8 @@ import com.plauto.waveline.data.AudioQuality
 import com.plauto.waveline.data.BackgroundTheme
 import com.plauto.waveline.data.BackupArchive
 import com.plauto.waveline.data.BackupException
+import com.plauto.waveline.data.EqPreset
+import com.plauto.waveline.data.EqualizerSettings
 import com.plauto.waveline.data.LyricsAlign
 import com.plauto.waveline.data.StorageStats
 import com.plauto.waveline.data.DownloadException
@@ -229,6 +231,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     init {
         app.downloader.audioFormat = _ui.value.settings.audioQuality.ytdlpFormat
+        app.audioEffects.update(_ui.value.settings.equalizer)
         viewModelScope.launch {
             val tracks = withContext(Dispatchers.IO) { app.library.load() }
             val userData = withContext(Dispatchers.IO) { app.userData.load() }
@@ -1339,6 +1342,37 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun deleteTracks(ids: Collection<String>) {
+        val target = ids.toSet()
+        if (target.isEmpty()) return
+        val tracks = _ui.value.library.filter { it.id in target }
+        _ui.update { state -> state.copy(library = state.library.filterNot { it.id in target }) }
+        target.forEach { remoteTracks.remove(it) }
+        viewModelScope.launch {
+            controller?.let { c ->
+                for (i in c.mediaItemCount - 1 downTo 0) {
+                    if (c.getMediaItemAt(i).mediaId in target) c.removeMediaItem(i)
+                }
+            }
+            val library = withContext(Dispatchers.IO) {
+                var remaining = _ui.value.library
+                for (id in target) {
+                    remaining = app.library.remove(id)
+                }
+                tracks.forEach {
+                    File(it.filePath).delete()
+                    it.coverPath?.let { cover -> File(cover).delete() }
+                    File(app.paths.lyrics, "${it.id}.json").delete()
+                    WaveformExtractor.cacheFile(app.paths, it.id).delete()
+                }
+                remaining
+            }
+            _ui.update { it.copy(library = library) }
+            mutateUserData { data -> target.fold(data) { acc, id -> acc.forgetTrack(id) } }
+            syncFromController()
+        }
+    }
+
     /** Changes what a song is called and looks like. Its id stays, so likes and playlists do too. */
     fun editSong(id: String, title: String, artist: String, album: String, newCover: Uri?) {
         viewModelScope.launch {
@@ -1621,12 +1655,64 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         font = AppFont.fromKey(prefs.getString(PREF_FONT, null)),
         accent = AccentColor.fromKey(prefs.getString(PREF_ACCENT, null)),
         theme = BackgroundTheme.fromKey(prefs.getString(PREF_THEME, null)),
+        showLyrics = prefs.getBoolean(PREF_SHOW_LYRICS, true),
         lyricsAlign = LyricsAlign.fromKey(prefs.getString(PREF_LYRICS_ALIGN, null)),
         ambientPlayerBg = prefs.getBoolean(PREF_AMBIENT_BG, false),
         waveformAnimation = prefs.getBoolean(PREF_WAVEFORM_ANIM, true),
         audioQuality = AudioQuality.fromKey(prefs.getString(PREF_AUDIO_QUALITY, null)),
         autoplaySimilar = prefs.getBoolean(PREF_AUTOPLAY_SIMILAR, true),
+        equalizer = EqualizerSettings(
+            enabled = prefs.getBoolean(PREF_EQ_ENABLED, false),
+            preset = EqPreset.fromKey(prefs.getString(PREF_EQ_PRESET, null)),
+            bandsDb = EqualizerSettings.decodeBands(prefs.getString(PREF_EQ_BANDS, null)),
+            bassBoost = prefs.getInt(PREF_EQ_BASS, 0).coerceIn(0, EqualizerSettings.MAX_BASS),
+        ),
     )
+
+    fun setShowLyrics(enabled: Boolean) {
+        prefs.edit().putBoolean(PREF_SHOW_LYRICS, enabled).apply()
+        _ui.update { it.copy(settings = it.settings.copy(showLyrics = enabled)) }
+    }
+
+    fun toggleShowLyrics() = setShowLyrics(!_ui.value.settings.showLyrics)
+
+    private fun updateEqualizer(transform: (EqualizerSettings) -> EqualizerSettings) {
+        val next = transform(_ui.value.settings.equalizer)
+        prefs.edit()
+            .putBoolean(PREF_EQ_ENABLED, next.enabled)
+            .putString(PREF_EQ_PRESET, next.preset.key)
+            .putString(PREF_EQ_BANDS, next.encodeBands())
+            .putInt(PREF_EQ_BASS, next.bassBoost)
+            .apply()
+        app.audioEffects.update(next)
+        _ui.update { it.copy(settings = it.settings.copy(equalizer = next)) }
+    }
+
+    fun setEqEnabled(enabled: Boolean) = updateEqualizer { it.copy(enabled = enabled) }
+
+    fun setEqPreset(preset: EqPreset) = updateEqualizer { current ->
+        if (preset == EqPreset.CUSTOM) current.copy(preset = EqPreset.CUSTOM)
+        else current.copy(preset = preset, bandsDb = preset.bandsDb, bassBoost = preset.bassBoost)
+    }
+
+    fun setEqBand(index: Int, db: Int) = updateEqualizer { current ->
+        val updated = current.normalizedBands().toMutableList()
+        if (index in updated.indices) {
+            updated[index] = db.coerceIn(EqualizerSettings.MIN_DB, EqualizerSettings.MAX_DB)
+        }
+        current.copy(preset = EqPreset.CUSTOM, bandsDb = updated)
+    }
+
+    fun setEqBassBoost(strength: Int) = updateEqualizer { current ->
+        current.copy(
+            preset = EqPreset.CUSTOM,
+            bassBoost = strength.coerceIn(0, EqualizerSettings.MAX_BASS),
+        )
+    }
+
+    fun resetEq() = updateEqualizer { current ->
+        current.copy(preset = EqPreset.FLAT, bandsDb = EqPreset.FLAT.bandsDb, bassBoost = 0)
+    }
 
     fun setLanguage(language: AppLanguage) {
         prefs.edit().putString(PREF_LANGUAGE, language.key).apply()
@@ -1733,11 +1819,16 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         const val PREF_FONT = "font"
         const val PREF_ACCENT = "accent_color"
         const val PREF_THEME = "background_theme"
+        const val PREF_SHOW_LYRICS = "show_lyrics"
         const val PREF_LYRICS_ALIGN = "lyrics_align"
         const val PREF_AMBIENT_BG = "ambient_player_bg"
         const val PREF_WAVEFORM_ANIM = "waveform_animation"
         const val PREF_AUDIO_QUALITY = "audio_quality"
         const val PREF_AUTOPLAY_SIMILAR = "autoplay_similar"
+        const val PREF_EQ_ENABLED = "eq_enabled"
+        const val PREF_EQ_PRESET = "eq_preset"
+        const val PREF_EQ_BANDS = "eq_bands"
+        const val PREF_EQ_BASS = "eq_bass"
         const val YOUTUBE_ID_PREFIX = "Youtube-"
         const val MAX_SKIPS = 3
         const val COVER_MAX_PX = 1200

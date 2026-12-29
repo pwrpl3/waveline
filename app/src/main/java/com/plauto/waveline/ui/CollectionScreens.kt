@@ -49,6 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.plauto.waveline.R
 import com.plauto.waveline.data.AlbumEntry
 import com.plauto.waveline.data.LibraryIndex
 import com.plauto.waveline.data.PlaySource
@@ -129,7 +130,7 @@ private fun LazyListScope.collectionHeader(
                     Button(onClick = onPlay, modifier = Modifier.weight(1f)) {
                         Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Play")
+                        Text(str(R.string.play))
                     }
                     OutlinedButton(
                         onClick = onShuffle,
@@ -138,7 +139,7 @@ private fun LazyListScope.collectionHeader(
                     ) {
                         Icon(Icons.Rounded.Shuffle, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Shuffle")
+                        Text(str(R.string.shuffle))
                     }
                 }
             }
@@ -167,6 +168,7 @@ fun PlaylistScreen(id: String, ui: PlayerUi, actions: AppActions) {
     }
     var menuOpen by remember { mutableStateOf(false) }
     val source = PlaySource(PlaySource.Kind.Playlist, playlist.id, playlist.name)
+    val playlistLabel = str(R.string.playlist_label)
 
     // The order on screen follows the finger; it is saved when the song is let go.
     var order by remember(tracks) { mutableStateOf(tracks) }
@@ -181,7 +183,7 @@ fun PlaylistScreen(id: String, ui: PlayerUi, actions: AppActions) {
     LazyColumn(Modifier.fillMaxSize(), state = listState) {
         collectionHeader(
             title = playlist.name,
-            subtitle = if (tracks.isEmpty()) "Playlist" else "Playlist \u00B7 ${songCount(tracks.size)} \u00B7 ${formatTotal(tracks.sumOf { it.durationMs })}",
+            subtitle = if (tracks.isEmpty()) playlistLabel else "$playlistLabel \u00B7 ${songCount(tracks.size)} \u00B7 ${formatTotal(tracks.sumOf { it.durationMs })}",
             description = playlist.description,
             canPlay = tracks.isNotEmpty(),
             onBack = actions.back,
@@ -190,19 +192,19 @@ fun PlaylistScreen(id: String, ui: PlayerUi, actions: AppActions) {
             cover = { m -> PlaylistCover(tracks, m, cornerDp = 10) },
             topActions = {
                 IconButton(onClick = { actions.openAddSongs(playlist.id) }) {
-                    Icon(Icons.Rounded.Add, contentDescription = "Add songs", tint = Color.White)
+                    Icon(Icons.Rounded.Add, contentDescription = str(R.string.add_songs), tint = Color.White)
                 }
                 Box {
                     IconButton(onClick = { menuOpen = true }) {
-                        Icon(Icons.Rounded.MoreVert, contentDescription = "Playlist options", tint = Color.White)
+                        Icon(Icons.Rounded.MoreVert, contentDescription = str(R.string.cd_more_options), tint = Color.White)
                     }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         DropdownMenuItem(
-                            text = { Text("Edit details") },
+                            text = { Text(str(R.string.menu_edit_details)) },
                             onClick = { menuOpen = false; actions.openEditPlaylist(playlist.id) },
                         )
                         DropdownMenuItem(
-                            text = { Text("Delete playlist") },
+                            text = { Text(str(R.string.delete_playlist)) },
                             onClick = { menuOpen = false; actions.confirmDeletePlaylist(playlist.id) },
                         )
                     }
@@ -212,9 +214,9 @@ fun PlaylistScreen(id: String, ui: PlayerUi, actions: AppActions) {
         if (tracks.isEmpty()) {
             item(key = "empty") {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    EmptyHint("This playlist is empty. Add songs from your library, or use \u201CAdd to playlist\u201D on any song.")
+                    EmptyHint(str(R.string.empty_playlist_detail))
                     Button(onClick = { actions.openAddSongs(playlist.id) }, enabled = ui.library.isNotEmpty()) {
-                        Text("Add songs")
+                        Text(str(R.string.add_songs))
                     }
                 }
             }
@@ -241,7 +243,7 @@ fun PlaylistScreen(id: String, ui: PlayerUi, actions: AppActions) {
                 TextButton(
                     onClick = { actions.openAddSongs(playlist.id) },
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                ) { Text("Add more songs", color = WaveColors.Accent) }
+                ) { Text(str(R.string.add_more_songs), color = WaveColors.Accent) }
             }
         }
     }
@@ -260,13 +262,14 @@ fun LikedSongsScreen(ui: PlayerUi, actions: AppActions) {
         ui.userData.liked.sortedByDescending { it.at }.mapNotNull { byId[it.trackId] }
     }
     val ids = remember(tracks) { tracks.map { it.id } }
-
     val source = PlaySource(PlaySource.Kind.Liked)
+    val likedTitle = str(R.string.liked_songs)
+    val playlistLabel = str(R.string.playlist_label)
 
     LazyColumn(Modifier.fillMaxSize()) {
         collectionHeader(
-            title = "Liked Songs",
-            subtitle = if (tracks.isEmpty()) "Playlist" else "Playlist \u00B7 ${songCount(tracks.size)}",
+            title = likedTitle,
+            subtitle = if (tracks.isEmpty()) playlistLabel else "$playlistLabel \u00B7 ${songCount(tracks.size)}",
             description = "",
             canPlay = tracks.isNotEmpty(),
             onBack = actions.back,
@@ -276,7 +279,7 @@ fun LikedSongsScreen(ui: PlayerUi, actions: AppActions) {
         )
         if (tracks.isEmpty()) {
             item(key = "empty") {
-                EmptyHint("Tap the heart on any song and it will show up here.")
+                EmptyHint(str(R.string.empty_liked_songs))
             }
         } else {
             itemsIndexed(tracks, key = { _, t -> t.id }) { _, track ->
@@ -305,11 +308,12 @@ fun AlbumScreen(key: String, ui: PlayerUi, index: LibraryIndex, actions: AppActi
     val vm = actions.vm
     val ids = remember(album) { album.tracks.map { it.id } }
     val source = PlaySource(PlaySource.Kind.Album, album.key, album.name)
+    val albumLabel = str(R.string.album_label)
 
     LazyColumn(Modifier.fillMaxSize()) {
         collectionHeader(
             title = album.name,
-            subtitle = "Album \u00B7 ${album.artist} \u00B7 ${songCount(album.tracks.size)} \u00B7 ${formatTotal(album.durationMs)}",
+            subtitle = "$albumLabel \u00B7 ${album.artist} \u00B7 ${songCount(album.tracks.size)} \u00B7 ${formatTotal(album.durationMs)}",
             description = "",
             canPlay = true,
             onBack = actions.back,
@@ -349,11 +353,12 @@ fun ArtistScreen(key: String, ui: PlayerUi, index: LibraryIndex, actions: AppAct
     }
     val allIds = remember(artist) { artist.tracks.map { it.id } }
     val source = PlaySource(PlaySource.Kind.Artist, artist.key, artist.name)
+    val artistLabel = str(R.string.artist_label)
 
     LazyColumn(Modifier.fillMaxSize()) {
         collectionHeader(
             title = artist.name,
-            subtitle = "Artist \u00B7 ${songCount(artist.tracks.size)} \u00B7 ${formatTotal(artist.durationMs)}",
+            subtitle = "$artistLabel \u00B7 ${songCount(artist.tracks.size)} \u00B7 ${formatTotal(artist.durationMs)}",
             description = "",
             canPlay = true,
             onBack = actions.back,
@@ -363,7 +368,7 @@ fun ArtistScreen(key: String, ui: PlayerUi, index: LibraryIndex, actions: AppAct
         )
         if (albums.isNotEmpty()) {
             item(key = "albums") {
-                Shelf("Albums") {
+                Shelf(str(R.string.filter_albums)) {
                     items(albums, key = { it.key }) { album ->
                         ShelfCard(
                             title = album.name,
@@ -394,7 +399,7 @@ fun ArtistScreen(key: String, ui: PlayerUi, index: LibraryIndex, actions: AppAct
         if (ungrouped.isNotEmpty()) {
             val otherIds = ungrouped.map { it.id }
             item(key = "other-header") {
-                SectionTitle(if (albums.isNotEmpty()) "Other songs" else "Songs")
+                SectionTitle(if (albums.isNotEmpty()) str(R.string.other_songs) else str(R.string.filter_songs))
             }
             itemsIndexed(ungrouped, key = { _, t -> "other/" + t.id }) { position, track ->
                 TrackRow(

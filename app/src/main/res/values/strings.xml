@@ -129,4 +129,106 @@
     <string name="lyrics_instrumental">♪ Instrumental</string>
     <string name="lyrics_unsynced">Lyrics aren’t time-synced for this song</string>
     <string name="backup_title">Backup</string>
+
+    <!-- Common actions & dialogs -->
+    <string name="play">Play</string>
+    <string name="shuffle">Shuffle</string>
+    <string name="create">Create</string>
+    <string name="save">Save</string>
+    <string name="remove">Remove</string>
+    <string name="delete">Delete</string>
+    <string name="settings_open">Open</string>
+    <string name="other_songs">Other songs</string>
+    <string name="add_songs">Add songs</string>
+    <string name="add_more_songs">Add more songs</string>
+    <string name="add_to_playlist">Add to playlist</string>
+    <string name="edit_playlist">Edit playlist</string>
+    <string name="delete_playlist">Delete playlist</string>
+    <string name="delete_playlist_title">Delete playlist?</string>
+    <string name="delete_playlist_body">“%1$s” will be deleted. The songs stay in your library.</string>
+    <string name="remove_song_title">Remove song?</string>
+    <string name="remove_song_body">“%1$s”, its cached lyrics and its place in your playlists will be removed from this device.</string>
+    <string name="remove_songs_title">Remove %1$d songs?</string>
+    <string name="remove_songs_body">These %1$d songs, their cached lyrics and their place in your playlists will be removed from this device.</string>
+
+    <!-- Empty states & downloads summary -->
+    <string name="empty_artists">Artists appear here once you have downloaded songs.</string>
+    <string name="empty_albums">Albums appear here for songs that carry album information.</string>
+    <string name="empty_songs">No songs yet. Use + to download some.</string>
+    <string name="empty_playlist_detail">This playlist is empty. Add songs from your library, or use “Add to playlist” on any song.</string>
+    <string name="empty_liked_songs">Tap the heart on any song and it will show up here.</string>
+    <string name="downloads_left">Downloading · %1$d left</string>
+    <string name="downloads_failed">Downloads · %1$d failed</string>
+    <string name="downloads_finished">Downloads finished</string>
+
+    <!-- Multi-select & duplicates -->
+    <string name="select_songs">Select songs</string>
+    <string name="select_all">Select all</string>
+    <string name="selected_count">%1$d selected</string>
+    <string name="find_duplicates">Find duplicates</string>
+    <string name="duplicates_title">Duplicate songs</string>
+    <string name="duplicates_subtitle">%1$d duplicate group(s) found. Extra copies are pre-selected for removal.</string>
+    <string name="duplicates_none">No duplicate songs found in your library.</string>
+    <string name="duplicates_remove_count">Remove selected (%1$d)</string>
+    <string name="duplicates_banner">%1$d duplicates</string>
+
+    <!-- Track menu -->
+    <string name="menu_play_next">Play next</string>
+    <string name="menu_add_to_queue">Add to queue</string>
+    <string name="menu_add_liked">Add to Liked Songs</string>
+    <string name="menu_remove_liked">Remove from Liked Songs</string>
+    <string name="menu_add_to_playlist">Add to playlist…</string>
+    <string name="menu_remove_from_playlist">Remove from this playlist</string>
+    <string name="menu_move_up">Move up</string>
+    <string name="menu_move_down">Move down</string>
+    <string name="menu_go_to_artist">Go to artist</string>
+    <string name="menu_go_to_album">Go to album</string>
+    <string name="menu_edit_details">Edit details</string>
+    <string name="menu_save_to_music">Save to Music folder</string>
+    <string name="menu_remove_from_library">Remove from library</string>
+
+    <!-- Equalizer & Bass Boost -->
+    <string name="eq_title">Equalizer &amp; Bass Boost</string>
+    <string name="eq_off">Off</string>
+    <string name="eq_reset">Reset</string>
+    <string name="eq_bass_boost">Bass Boost</string>
+    <string name="eq_preset_flat">Flat</string>
+    <string name="eq_preset_bass">Bass Boost</string>
+    <string name="eq_preset_rock">Rock</string>
+    <string name="eq_preset_pop">Pop</string>
+    <string name="eq_preset_vocal">Vocal</string>
+    <string name="eq_preset_custom">Custom</string>
+
+    <!-- Lyrics toggle & player menus -->
+    <string name="settings_show_lyrics">Show lyrics in player</string>
+    <string name="settings_show_lyrics_sub">Turn off for a large-artwork Now Playing view</string>
+    <string name="lyrics_menu_show">Show lyrics</string>
+    <string name="lyrics_menu_hide">Hide lyrics</string>
+    <string name="lyrics_delay_title">Delay for this song</string>
+    <string name="lyrics_delay_earlier">Show lyrics 25 ms earlier</string>
+    <string name="lyrics_delay_later">Show lyrics 25 ms later</string>
+    <string name="lyrics_delay_reset">Reset to 0 ms</string>
+    <string name="lyrics_delay_tap_reset">Tap the value to reset</string>
+    <string name="lyrics_delay_hold_line">Or hold a line as it is sung</string>
+    <string name="lyrics_menu_choose">Choose lyrics…</string>
+    <string name="lyrics_menu_reload">Reload lyrics</string>
+
+    <!-- Sleep timer -->
+    <string name="sleep_timer">Sleep timer</string>
+    <string name="sleep_pause_after">Pause after</string>
+    <string name="sleep_pauses_after_song">Pauses after this song</string>
+    <string name="sleep_pauses_in_min">Pauses in %1$d min</string>
+    <string name="sleep_minutes">%1$d minutes</string>
+    <string name="sleep_end_of_song">End of this song</string>
+    <string name="sleep_turn_off">Turn off</string>
+
+    <!-- Widget & content descriptions -->
+    <string name="widget_description">Control Waveline playback from your home screen</string>
+    <string name="widget_tap_to_play">Tap to open Waveline</string>
+    <string name="cd_close_player">Close player</string>
+    <string name="cd_more_options">More options</string>
+    <string name="cd_drag_reorder">Drag to reorder</string>
+    <string name="cd_previous">Previous</string>
+    <string name="cd_play_pause">Play or pause</string>
+    <string name="cd_next">Next</string>
 </resources>

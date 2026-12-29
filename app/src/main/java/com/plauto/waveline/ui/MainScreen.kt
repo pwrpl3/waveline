@@ -69,6 +69,8 @@ import java.util.Locale
 sealed interface AppSheet {
     data object None : AppSheet
     data object Queue : AppSheet
+    data object Equalizer : AppSheet
+    data object Duplicates : AppSheet
     data class Download(val prefill: String) : AppSheet
     data class Import(val prefill: String = "") : AppSheet
     data class AddToPlaylist(val trackIds: List<String>) : AppSheet
@@ -76,6 +78,7 @@ sealed interface AppSheet {
     data class EditPlaylist(val id: String) : AppSheet
     data class AddSongs(val playlistId: String) : AppSheet
     data class DeleteTrack(val track: Track) : AppSheet
+    data class DeleteTracks(val trackIds: List<String>) : AppSheet
     data class DeletePlaylist(val id: String) : AppSheet
     data class EditSong(val id: String) : AppSheet
 }
@@ -93,9 +96,12 @@ class AppActions(
     val openEditPlaylist: (String) -> Unit,
     val openAddSongs: (String) -> Unit,
     val confirmDeleteTrack: (Track) -> Unit,
+    val confirmDeleteTracks: (List<String>) -> Unit,
     val confirmDeletePlaylist: (String) -> Unit,
     val openPlayer: () -> Unit,
     val openQueue: () -> Unit,
+    val openEqualizer: () -> Unit,
+    val openDuplicates: () -> Unit,
     val openEditSong: (String) -> Unit,
     val exportBackup: () -> Unit,
     val importBackup: () -> Unit,
@@ -180,9 +186,12 @@ fun MainScreen(vm: PlayerViewModel) {
             openEditPlaylist = { sheet = AppSheet.EditPlaylist(it) },
             openAddSongs = { sheet = AppSheet.AddSongs(it) },
             confirmDeleteTrack = { sheet = AppSheet.DeleteTrack(it) },
+            confirmDeleteTracks = { ids -> if (ids.isNotEmpty()) sheet = AppSheet.DeleteTracks(ids) },
             confirmDeletePlaylist = { sheet = AppSheet.DeletePlaylist(it) },
             openPlayer = { playerOpen = true },
             openQueue = { sheet = AppSheet.Queue },
+            openEqualizer = { sheet = AppSheet.Equalizer },
+            openDuplicates = { sheet = AppSheet.Duplicates },
             openEditSong = { sheet = AppSheet.EditSong(it) },
             exportBackup = {
                 val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
@@ -214,6 +223,8 @@ fun MainScreen(vm: PlayerViewModel) {
             onSleepAfter = vm::sleepAfter,
             onSleepAfterSong = vm::sleepAfterSong,
             onSleepOff = vm::cancelSleep,
+            onToggleLyrics = vm::toggleShowLyrics,
+            onOpenEqualizer = { sheet = AppSheet.Equalizer },
         )
     }
 
@@ -384,6 +395,25 @@ private fun Sheets(
             onDismiss = close,
         )
 
+        AppSheet.Equalizer -> EqualizerSheet(
+            eq = ui.settings.equalizer,
+            onToggleEnabled = vm::setEqEnabled,
+            onSelectPreset = vm::setEqPreset,
+            onChangeBand = vm::setEqBand,
+            onChangeBassBoost = vm::setEqBassBoost,
+            onReset = vm::resetEq,
+            onDismiss = close,
+        )
+
+        AppSheet.Duplicates -> DuplicatesSheet(
+            library = ui.library,
+            onDeleteSelected = { ids ->
+                vm.deleteTracks(ids)
+                close()
+            },
+            onDismiss = close,
+        )
+
         is AppSheet.Download -> DownloadSheet(
             downloads = ui.downloads,
             search = ui.downloadSearch,
@@ -432,11 +462,11 @@ private fun Sheets(
         )
 
         is AppSheet.CreatePlaylist -> PlaylistNameDialog(
-            title = "New playlist",
+            title = str(R.string.new_playlist),
             initialName = "",
             initialDescription = "",
             showDescription = false,
-            confirmLabel = "Create",
+            confirmLabel = str(R.string.create),
             onConfirm = { name, _ ->
                 val id = vm.createPlaylist(name, sheet.trackIds)
                 close()
@@ -451,11 +481,11 @@ private fun Sheets(
                 LaunchedEffect(Unit) { close() }
             } else {
                 PlaylistNameDialog(
-                    title = "Edit playlist",
+                    title = str(R.string.edit_playlist),
                     initialName = playlist.name,
                     initialDescription = playlist.description,
                     showDescription = true,
-                    confirmLabel = "Save",
+                    confirmLabel = str(R.string.save),
                     onConfirm = { name, description ->
                         vm.renamePlaylist(playlist.id, name, description)
                         close()
@@ -484,14 +514,26 @@ private fun Sheets(
 
         is AppSheet.DeleteTrack -> AlertDialog(
             onDismissRequest = close,
-            title = { Text("Remove song?") },
+            title = { Text(str(R.string.remove_song_title)) },
             text = {
-                Text("\u201C${sheet.track.title}\u201D, its cached lyrics and its place in your playlists will be removed from this device.")
+                Text(str(R.string.remove_song_body, sheet.track.title))
             },
             confirmButton = {
-                TextButton(onClick = { vm.deleteTrack(sheet.track.id); close() }) { Text("Remove") }
+                TextButton(onClick = { vm.deleteTrack(sheet.track.id); close() }) { Text(str(R.string.remove)) }
             },
-            dismissButton = { TextButton(onClick = close) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = close) { Text(str(R.string.cancel)) } },
+        )
+
+        is AppSheet.DeleteTracks -> AlertDialog(
+            onDismissRequest = close,
+            title = { Text(str(R.string.remove_songs_title, sheet.trackIds.size)) },
+            text = {
+                Text(str(R.string.remove_songs_body, sheet.trackIds.size))
+            },
+            confirmButton = {
+                TextButton(onClick = { vm.deleteTracks(sheet.trackIds); close() }) { Text(str(R.string.remove)) }
+            },
+            dismissButton = { TextButton(onClick = close) { Text(str(R.string.cancel)) } },
         )
 
         is AppSheet.EditSong -> {
@@ -517,12 +559,12 @@ private fun Sheets(
             } else {
                 AlertDialog(
                     onDismissRequest = close,
-                    title = { Text("Delete playlist?") },
-                    text = { Text("\u201C$name\u201D will be deleted. The songs stay in your library.") },
+                    title = { Text(str(R.string.delete_playlist_title)) },
+                    text = { Text(str(R.string.delete_playlist_body, name)) },
                     confirmButton = {
-                        TextButton(onClick = { vm.deletePlaylist(sheet.id); close() }) { Text("Delete") }
+                        TextButton(onClick = { vm.deletePlaylist(sheet.id); close() }) { Text(str(R.string.delete)) }
                     },
-                    dismissButton = { TextButton(onClick = close) { Text("Cancel") } },
+                    dismissButton = { TextButton(onClick = close) { Text(str(R.string.cancel)) } },
                 )
             }
         }

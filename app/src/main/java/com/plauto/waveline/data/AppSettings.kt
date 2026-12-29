@@ -95,11 +95,13 @@ data class AppSettings(
     val font: AppFont = AppFont.SF_PRO,
     val accent: AccentColor = AccentColor.ROSE,
     val theme: BackgroundTheme = BackgroundTheme.MATTE_DARK,
+    val showLyrics: Boolean = true,
     val lyricsAlign: LyricsAlign = LyricsAlign.LEFT,
     val ambientPlayerBg: Boolean = false,
     val waveformAnimation: Boolean = true,
     val audioQuality: AudioQuality = AudioQuality.OPUS,
     val autoplaySimilar: Boolean = true,
+    val equalizer: EqualizerSettings = EqualizerSettings(),
 )
 
 /** Snapshot of cache and history usage shown in Settings -> Storage & Cache. */

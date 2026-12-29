@@ -129,4 +129,106 @@
     <string name="lyrics_instrumental">♪ Enstrümantal</string>
     <string name="lyrics_unsynced">Bu şarkının sözleri zaman senkronlu değil</string>
     <string name="backup_title">Yedekleme</string>
+
+    <!-- Common actions & dialogs -->
+    <string name="play">Çal</string>
+    <string name="shuffle">Karıştır</string>
+    <string name="create">Oluştur</string>
+    <string name="save">Kaydet</string>
+    <string name="remove">Kaldır</string>
+    <string name="delete">Sil</string>
+    <string name="settings_open">Aç</string>
+    <string name="other_songs">Diğer şarkılar</string>
+    <string name="add_songs">Şarkı ekle</string>
+    <string name="add_more_songs">Daha fazla şarkı ekle</string>
+    <string name="add_to_playlist">Çalma listesine ekle</string>
+    <string name="edit_playlist">Çalma listesini düzenle</string>
+    <string name="delete_playlist">Çalma listesini sil</string>
+    <string name="delete_playlist_title">Çalma listesi silinsin mi?</string>
+    <string name="delete_playlist_body">“%1$s” silinecek. Şarkılar kitaplığında kalır.</string>
+    <string name="remove_song_title">Şarkı kaldırılsın mı?</string>
+    <string name="remove_song_body">“%1$s”, önbellekteki sözleri ve çalma listelerindeki yeri bu cihazdan kaldırılacak.</string>
+    <string name="remove_songs_title">%1$d şarkı kaldırılsın mı?</string>
+    <string name="remove_songs_body">Bu %1$d şarkı, önbellekteki sözleri ve çalma listelerindeki yerleri bu cihazdan kaldırılacak.</string>
+
+    <!-- Empty states & downloads summary -->
+    <string name="empty_artists">Şarkı indirdiğinde sanatçılar burada görünür.</string>
+    <string name="empty_albums">Albüm bilgisi olan şarkıların albümleri burada görünür.</string>
+    <string name="empty_songs">Henüz şarkı yok. İndirmek için + düğmesini kullan.</string>
+    <string name="empty_playlist_detail">Bu çalma listesi boş. Kitaplığından şarkı ekle veya herhangi bir şarkıda “Çalma listesine ekle”yi kullan.</string>
+    <string name="empty_liked_songs">Herhangi bir şarkıda kalbe dokunduğunda burada görünür.</string>
+    <string name="downloads_left">İndiriliyor · %1$d kaldı</string>
+    <string name="downloads_failed">İndirmeler · %1$d başarısız</string>
+    <string name="downloads_finished">İndirmeler tamamlandı</string>
+
+    <!-- Multi-select & duplicates -->
+    <string name="select_songs">Şarkı seç</string>
+    <string name="select_all">Tümünü seç</string>
+    <string name="selected_count">%1$d seçildi</string>
+    <string name="find_duplicates">Yinelenenleri bul</string>
+    <string name="duplicates_title">Yinelenen şarkılar</string>
+    <string name="duplicates_subtitle">%1$d yinelenen grup bulundu. Fazla kopyalar kaldırılmak üzere önceden seçildi.</string>
+    <string name="duplicates_none">Kitaplığında yinelenen şarkı bulunamadı.</string>
+    <string name="duplicates_remove_count">Seçilenleri kaldır (%1$d)</string>
+    <string name="duplicates_banner">%1$d yinelenen</string>
+
+    <!-- Track menu -->
+    <string name="menu_play_next">Sıradaki olarak çal</string>
+    <string name="menu_add_to_queue">Sıraya ekle</string>
+    <string name="menu_add_liked">Beğenilen Şarkılara ekle</string>
+    <string name="menu_remove_liked">Beğenilen Şarkılardan çıkar</string>
+    <string name="menu_add_to_playlist">Çalma listesine ekle…</string>
+    <string name="menu_remove_from_playlist">Bu listeden çıkar</string>
+    <string name="menu_move_up">Yukarı taşı</string>
+    <string name="menu_move_down">Aşağı taşı</string>
+    <string name="menu_go_to_artist">Sanatçıya git</string>
+    <string name="menu_go_to_album">Albüme git</string>
+    <string name="menu_edit_details">Detayları düzenle</string>
+    <string name="menu_save_to_music">Müzik klasörüne kaydet</string>
+    <string name="menu_remove_from_library">Kitaplıktan kaldır</string>
+
+    <!-- Equalizer & Bass Boost -->
+    <string name="eq_title">Ekolayzır ve Bas Güçlendirme</string>
+    <string name="eq_off">Kapalı</string>
+    <string name="eq_reset">Sıfırla</string>
+    <string name="eq_bass_boost">Bas Güçlendirme</string>
+    <string name="eq_preset_flat">Düz</string>
+    <string name="eq_preset_bass">Bas Güçlü</string>
+    <string name="eq_preset_rock">Rock</string>
+    <string name="eq_preset_pop">Pop</string>
+    <string name="eq_preset_vocal">Vokal</string>
+    <string name="eq_preset_custom">Özel</string>
+
+    <!-- Lyrics toggle & player menus -->
+    <string name="settings_show_lyrics">Oynatıcıda şarkı sözlerini göster</string>
+    <string name="settings_show_lyrics_sub">Büyük kapak görselli Şimdi Çalınıyor görünümü için kapat</string>
+    <string name="lyrics_menu_show">Şarkı sözlerini göster</string>
+    <string name="lyrics_menu_hide">Şarkı sözlerini gizle</string>
+    <string name="lyrics_delay_title">Bu şarkı için gecikme</string>
+    <string name="lyrics_delay_earlier">Sözleri 25 ms erken göster</string>
+    <string name="lyrics_delay_later">Sözleri 25 ms geç göster</string>
+    <string name="lyrics_delay_reset">0 ms olarak sıfırla</string>
+    <string name="lyrics_delay_tap_reset">Sıfırlamak için değere dokun</string>
+    <string name="lyrics_delay_hold_line">Veya söylenirken satıra basılı tut</string>
+    <string name="lyrics_menu_choose">Şarkı sözü seç…</string>
+    <string name="lyrics_menu_reload">Sözleri yenile</string>
+
+    <!-- Sleep timer -->
+    <string name="sleep_timer">Uyku zamanlayıcısı</string>
+    <string name="sleep_pause_after">Şu süre sonunda duraklat</string>
+    <string name="sleep_pauses_after_song">Bu şarkıdan sonra duraklatılır</string>
+    <string name="sleep_pauses_in_min">%1$d dk içinde duraklatılır</string>
+    <string name="sleep_minutes">%1$d dakika</string>
+    <string name="sleep_end_of_song">Bu şarkının sonunda</string>
+    <string name="sleep_turn_off">Kapat</string>
+
+    <!-- Widget & content descriptions -->
+    <string name="widget_description">Waveline oynatmasını ana ekrandan kontrol et</string>
+    <string name="widget_tap_to_play">Waveline’ı açmak için dokun</string>
+    <string name="cd_close_player">Oynatıcıyı kapat</string>
+    <string name="cd_more_options">Diğer seçenekler</string>
+    <string name="cd_drag_reorder">Sıralamak için sürükle</string>
+    <string name="cd_previous">Önceki</string>
+    <string name="cd_play_pause">Çal veya duraklat</string>
+    <string name="cd_next">Sonraki</string>
 </resources>

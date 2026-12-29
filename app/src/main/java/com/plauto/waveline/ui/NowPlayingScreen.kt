@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -61,6 +62,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.Player
+import com.plauto.waveline.R
 import com.plauto.waveline.data.PlaySource
 import com.plauto.waveline.data.Track
 
@@ -85,18 +87,20 @@ class PlayerActions(
     val onSleepAfter: (minutes: Int) -> Unit,
     val onSleepAfterSong: () -> Unit,
     val onSleepOff: () -> Unit,
+    val onToggleLyrics: () -> Unit,
+    val onOpenEqualizer: () -> Unit,
 )
 
 /**
- * The full-screen player (waveform + synced lyrics). MainScreen slides it over the tabs when the
- * mini player is tapped, so it holds no navigation or sheet state of its own.
+ * The full-screen player (waveform + optional synced lyrics or large album artwork). MainScreen
+ * slides it over the tabs when the mini player is tapped, so it holds no navigation or sheet state of its own.
  */
 @Composable
 fun NowPlayingScreen(ui: PlayerUi, position: State<Long>, actions: PlayerActions) {
     // Lyrics screens are meant to be read: keep the display awake while music plays, and let go on exit.
     val view = LocalView.current
-    DisposableEffect(ui.isPlaying) {
-        view.keepScreenOn = ui.isPlaying
+    DisposableEffect(ui.isPlaying, ui.settings.showLyrics) {
+        view.keepScreenOn = ui.isPlaying && ui.settings.showLyrics
         onDispose { view.keepScreenOn = false }
     }
 
@@ -144,7 +148,7 @@ private fun TopBar(ui: PlayerUi, actions: PlayerActions) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = actions.onCollapse) {
-            Icon(Icons.Rounded.KeyboardArrowDown, "Close player", tint = Color.White, modifier = Modifier.size(32.dp))
+            Icon(Icons.Rounded.KeyboardArrowDown, str(R.string.cd_close_player), tint = Color.White, modifier = Modifier.size(32.dp))
         }
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             if (caption.isNotEmpty()) {
@@ -158,6 +162,13 @@ private fun TopBar(ui: PlayerUi, actions: PlayerActions) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
+            )
+        }
+        IconButton(onClick = actions.onOpenEqualizer) {
+            Icon(
+                Icons.Rounded.Equalizer,
+                contentDescription = str(R.string.eq_title),
+                tint = if (ui.settings.equalizer.enabled) WaveColors.Accent else Color.White.copy(alpha = 0.55f),
             )
         }
         SleepTimerButton(ui.sleep, actions.onSleepAfter, actions.onSleepAfterSong, actions.onSleepOff)
@@ -186,10 +197,40 @@ private fun Modifier.swipeDownToClose(onClose: () -> Unit): Modifier {
 // Layouts
 // ---------------------------------------------------------------------------------------------
 
-/** Tablet / landscape: waveform + transport on the left, big lyrics on the right. */
+/** Tablet / landscape: waveform + transport on the left, big lyrics on the right (or centered cover + info side-by-side when lyrics are off). */
 @Composable
 private fun WideLayout(ui: PlayerUi, position: State<Long>, actions: PlayerActions, short: Boolean) {
     val track = ui.current ?: return
+    if (!ui.settings.showLyrics) {
+        Box(
+            Modifier.fillMaxSize().padding(horizontal = 40.dp, vertical = 12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Row(
+                Modifier.widthIn(max = 820.dp).fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(32.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CoverArt(
+                    track.coverPath,
+                    Modifier.size(if (short) 200.dp else 280.dp),
+                    cornerDp = 16,
+                    targetPx = 1000,
+                )
+                Column(
+                    Modifier.weight(1f),
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    TrackTitle(track, Modifier.fillMaxWidth(), titleSize = if (short) 26 else 34)
+                    Spacer(Modifier.height(if (short) 10.dp else 16.dp))
+                    WaveformBlock(ui, position, actions, Modifier.height(if (short) 44.dp else 56.dp))
+                    Spacer(Modifier.height(if (short) 4.dp else 10.dp))
+                    TransportRow(ui, actions, Modifier.fillMaxWidth())
+                }
+            }
+        }
+        return
+    }
     Row(
         Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(36.dp),
@@ -227,10 +268,38 @@ private fun WideLayout(ui: PlayerUi, position: State<Long>, actions: PlayerActio
     }
 }
 
-/** Portrait phones: compact header, waveform, lyrics filling the rest, transport at the bottom. */
+/**
+ * Portrait phones:
+ * - Lyrics ON: compact cover + title, waveform, synced lyrics, transport at the bottom.
+ * - Lyrics OFF: large centered cover artwork on top, with song title, artist, waveform, and controls pushed directly underneath.
+ */
 @Composable
 private fun PortraitLayout(ui: PlayerUi, position: State<Long>, actions: PlayerActions) {
     val track = ui.current ?: return
+    if (!ui.settings.showLyrics) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(horizontal = 28.dp, vertical = 12.dp)
+                .swipeDownToClose(actions.onCollapse),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            CoverArt(
+                track.coverPath,
+                Modifier.widthIn(max = 340.dp).fillMaxWidth().aspectRatio(1f),
+                cornerDp = 18,
+                targetPx = 1000,
+            )
+            Spacer(Modifier.height(24.dp))
+            TrackTitle(track, Modifier.fillMaxWidth(), titleSize = 26)
+            Spacer(Modifier.height(16.dp))
+            WaveformBlock(ui, position, actions, Modifier.height(60.dp))
+            Spacer(Modifier.height(10.dp))
+            TransportRow(ui, actions, Modifier.fillMaxWidth())
+        }
+        return
+    }
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp)) {
         Row(Modifier.swipeDownToClose(actions.onCollapse), verticalAlignment = Alignment.CenterVertically) {
             CoverArt(track.coverPath, Modifier.size(60.dp), cornerDp = 10, targetPx = 240)
@@ -384,8 +453,10 @@ private fun BottomBar(ui: PlayerUi, actions: PlayerActions) {
                 }
             }
             LyricsMenu(
+                showLyrics = ui.settings.showLyrics,
                 delayMs = ui.syncDelayMs,
                 enabled = hasTrack,
+                onToggleLyrics = actions.onToggleLyrics,
                 onStep = actions.onSyncDelayStep,
                 onReset = actions.onSyncDelayReset,
                 onChoose = actions.onChooseLyrics,

@@ -18,5 +18,6 @@ class WavelineApp : Application() {
     val userData: UserDataStore by lazy { UserDataStore(paths) }
     val queue: QueueStore by lazy { QueueStore(this, paths.queueFile) }
     val sleepTimer = SleepTimer()
+    val audioEffects = AudioEffectsController()
     val recommender: Recommender by lazy { Recommender() }
 }

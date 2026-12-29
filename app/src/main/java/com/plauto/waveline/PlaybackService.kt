@@ -6,6 +6,8 @@ import android.content.Intent
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Player
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.exoplayer.ExoPlayer
@@ -27,6 +29,19 @@ class PlaybackService : MediaSessionService() {
 
     private var session: MediaSession? = null
     private var keeper: QueueKeeper? = null
+
+    private fun pushWidgetUpdate(player: Player?) {
+        val item = player?.currentMediaItem
+        val meta = item?.mediaMetadata
+        val coverPath = meta?.artworkUri?.takeIf { it.scheme == "file" }?.path
+        WavelineWidgetProvider.updateAll(
+            context = this,
+            title = meta?.title?.toString(),
+            artist = meta?.artist?.toString(),
+            coverPath = coverPath,
+            isPlaying = player?.isPlaying == true,
+        )
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -52,6 +67,13 @@ class PlaybackService : MediaSessionService() {
 
         keeper = QueueKeeper(player, (application as WavelineApp).queue).also { player.addListener(it) }
         (application as WavelineApp).sleepTimer.attach(player)
+        (application as WavelineApp).audioEffects.attach(player)
+
+        player.addListener(object : Player.Listener {
+            override fun onIsPlayingChanged(isPlaying: Boolean) = pushWidgetUpdate(player)
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = pushWidgetUpdate(player)
+            override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) = pushWidgetUpdate(player)
+        })
 
         val openApp = PendingIntent.getActivity(
             this,
@@ -80,6 +102,31 @@ class PlaybackService : MediaSessionService() {
             .build()
     }
 
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val player = session?.player
+        when (intent?.action) {
+            WavelineWidgetProvider.ACTION_PLAY_PAUSE -> {
+                if (player != null && player.mediaItemCount > 0) {
+                    if (player.isPlaying) player.pause() else player.play()
+                    pushWidgetUpdate(player)
+                }
+            }
+            WavelineWidgetProvider.ACTION_NEXT -> {
+                if (player != null && player.hasNextMediaItem()) {
+                    player.seekToNextMediaItem()
+                    pushWidgetUpdate(player)
+                }
+            }
+            WavelineWidgetProvider.ACTION_PREV -> {
+                if (player != null && player.mediaItemCount > 0) {
+                    player.seekToPrevious()
+                    pushWidgetUpdate(player)
+                }
+            }
+        }
+        return super.onStartCommand(intent, flags, startId)
+    }
+
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
 
     override fun onTaskRemoved(rootIntent: Intent?) {
@@ -92,6 +139,7 @@ class PlaybackService : MediaSessionService() {
             stop()
             clearMediaItems()
         }
+        pushWidgetUpdate(null)
         stopForeground(Service.STOP_FOREGROUND_REMOVE) // takes the media notification with it
         stopSelf() // onDestroy releases the player and session
     }
@@ -101,11 +149,13 @@ class PlaybackService : MediaSessionService() {
         keeper?.release()
         keeper = null
         (application as WavelineApp).sleepTimer.detach()
+        (application as WavelineApp).audioEffects.detach()
         session?.run {
             player.release()
             release()
         }
         session = null
+        pushWidgetUpdate(null)
         (application as WavelineApp).downloader.clearListenCache()
         super.onDestroy()
     }

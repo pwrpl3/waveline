@@ -1,5 +1,6 @@
 package com.plauto.waveline.ui
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
@@ -23,6 +24,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
@@ -58,6 +61,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.plauto.waveline.R
 import com.plauto.waveline.data.LibraryIndex
 import com.plauto.waveline.data.Track
 import kotlin.math.abs
@@ -80,7 +84,7 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
 @Composable
 fun BackButton(onClick: () -> Unit) {
     IconButton(onClick = onClick) {
-        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = Color.White)
+        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = str(R.string.back), tint = Color.White)
     }
 }
 
@@ -228,48 +232,104 @@ fun TrackRow(
 ) {
     val isCurrent = ui.current?.id == track.id
     val liked = ui.userData.isLiked(track.id)
-    Row(
-        modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(start = 16.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (number != null) {
-            Text(
-                number.toString(),
-                color = WaveColors.TextSecondary,
-                fontSize = 14.sp,
-                modifier = Modifier.width(28.dp),
-            )
+    val vm = actions.vm
+    val threshold = with(LocalDensity.current) { 72.dp.toPx() }
+    val maxDrag = threshold * 1.4f
+    var rawOffset by remember(track.id) { mutableFloatStateOf(0f) }
+    var dragging by remember(track.id) { mutableStateOf(false) }
+    val animatedOffset by animateFloatAsState(targetValue = rawOffset, label = "trackSwipe")
+    val offsetX = if (dragging) rawOffset else animatedOffset
+
+    Box(modifier.fillMaxWidth()) {
+        if (abs(offsetX) > 4f) {
+            val rightSwipe = offsetX > 0f
+            val ready = abs(offsetX) >= threshold
+            Row(
+                Modifier
+                    .matchParentSize()
+                    .background(
+                        if (ready) WaveColors.Accent.copy(alpha = 0.28f)
+                        else WaveColors.SurfaceHigh.copy(alpha = 0.7f),
+                    )
+                    .padding(horizontal = 20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = if (rightSwipe) Arrangement.Start else Arrangement.End,
+            ) {
+                Icon(
+                    if (rightSwipe) Icons.AutoMirrored.Rounded.PlaylistPlay else Icons.AutoMirrored.Rounded.QueueMusic,
+                    contentDescription = null,
+                    tint = if (ready) WaveColors.Accent else Color.White,
+                    modifier = Modifier.size(22.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    if (rightSwipe) str(R.string.menu_play_next) else str(R.string.menu_add_to_queue),
+                    color = if (ready) WaveColors.Accent else Color.White,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
         }
-        CoverArt(track.coverPath, Modifier.size(48.dp), cornerDp = 6, targetPx = 160)
-        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            Text(
-                track.title,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                fontWeight = FontWeight.SemiBold,
-                color = if (isCurrent) WaveColors.Accent else Color.White,
-            )
-            Text(
-                subtitle,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                fontSize = 13.sp,
-                color = WaveColors.TextSecondary,
-            )
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .graphicsLayer { translationX = offsetX }
+                .draggable(
+                    orientation = Orientation.Horizontal,
+                    state = rememberDraggableState { delta ->
+                        rawOffset = (rawOffset + delta).coerceIn(-maxDrag, maxDrag)
+                    },
+                    onDragStarted = { dragging = true },
+                    onDragStopped = {
+                        dragging = false
+                        if (rawOffset >= threshold) {
+                            vm.playNext(track.id)
+                        } else if (rawOffset <= -threshold) {
+                            vm.addToQueue(track.id)
+                        }
+                        rawOffset = 0f
+                    },
+                )
+                .clickable(onClick = onClick)
+                .padding(start = 16.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (number != null) {
+                Text(
+                    number.toString(),
+                    color = WaveColors.TextSecondary,
+                    fontSize = 14.sp,
+                    modifier = Modifier.width(28.dp),
+                )
+            }
+            CoverArt(track.coverPath, Modifier.size(48.dp), cornerDp = 6, targetPx = 160)
+            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                Text(
+                    track.title,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (isCurrent) WaveColors.Accent else Color.White,
+                )
+                Text(
+                    subtitle,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    fontSize = 13.sp,
+                    color = WaveColors.TextSecondary,
+                )
+            }
+            if (liked) {
+                Icon(
+                    Icons.Rounded.Favorite,
+                    contentDescription = str(R.string.liked_songs),
+                    tint = WaveColors.Accent,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+            if (dragHandle != null) DragHandleIcon(dragHandle)
+            TrackMenu(track, ui, actions, menu)
         }
-        if (liked) {
-            Icon(
-                Icons.Rounded.Favorite,
-                contentDescription = "Liked",
-                tint = WaveColors.Accent,
-                modifier = Modifier.size(16.dp),
-            )
-        }
-        if (dragHandle != null) DragHandleIcon(dragHandle)
-        TrackMenu(track, ui, actions, menu)
     }
 }
 
@@ -278,7 +338,7 @@ fun TrackRow(
 fun DragHandleIcon(modifier: Modifier) {
     Icon(
         Icons.Rounded.DragHandle,
-        contentDescription = "Drag to reorder",
+        contentDescription = str(R.string.cd_drag_reorder),
         tint = WaveColors.TextSecondary,
         modifier = modifier.padding(8.dp),
     )
@@ -299,33 +359,36 @@ fun TrackMenu(track: Track, ui: PlayerUi, actions: AppActions, options: TrackMen
 
     Box {
         IconButton(onClick = { open = true }) {
-            Icon(Icons.Rounded.MoreVert, contentDescription = "More options", tint = Color.White.copy(alpha = 0.8f))
+            Icon(Icons.Rounded.MoreVert, contentDescription = str(R.string.cd_more_options), tint = Color.White.copy(alpha = 0.8f))
         }
         DropdownMenu(expanded = open, onDismissRequest = close) {
-            MenuEntry("Play next", close) { vm.playNext(track.id) }
-            MenuEntry("Add to queue", close) { vm.addToQueue(track.id) }
-            MenuEntry(if (liked) "Remove from Liked Songs" else "Add to Liked Songs", close) { vm.toggleLike(track.id) }
-            MenuEntry("Add to playlist\u2026", close) { actions.openAddToPlaylist(listOf(track.id)) }
+            MenuEntry(str(R.string.menu_play_next), close) { vm.playNext(track.id) }
+            MenuEntry(str(R.string.menu_add_to_queue), close) { vm.addToQueue(track.id) }
+            MenuEntry(
+                if (liked) str(R.string.menu_remove_liked) else str(R.string.menu_add_liked),
+                close,
+            ) { vm.toggleLike(track.id) }
+            MenuEntry(str(R.string.menu_add_to_playlist), close) { actions.openAddToPlaylist(listOf(track.id)) }
 
             val playlistId = options.playlistId
             if (playlistId != null) {
-                MenuEntry("Remove from this playlist", close) { vm.removeFromPlaylist(playlistId, track.id) }
+                MenuEntry(str(R.string.menu_remove_from_playlist), close) { vm.removeFromPlaylist(playlistId, track.id) }
                 if (options.position > 0) {
-                    MenuEntry("Move up", close) { vm.movePlaylistTrack(playlistId, options.position, options.position - 1) }
+                    MenuEntry(str(R.string.menu_move_up), close) { vm.movePlaylistTrack(playlistId, options.position, options.position - 1) }
                 }
                 if (options.position in 0 until options.count - 1) {
-                    MenuEntry("Move down", close) { vm.movePlaylistTrack(playlistId, options.position, options.position + 1) }
+                    MenuEntry(str(R.string.menu_move_down), close) { vm.movePlaylistTrack(playlistId, options.position, options.position + 1) }
                 }
             }
             if (options.goToArtist) {
-                MenuEntry("Go to artist", close) { actions.navigate(Route.Artist(LibraryIndex.artistKeyOf(track))) }
+                MenuEntry(str(R.string.menu_go_to_artist), close) { actions.navigate(Route.Artist(LibraryIndex.artistKeyOf(track))) }
             }
             if (options.goToAlbum && albumKey != null) {
-                MenuEntry("Go to album", close) { actions.navigate(Route.Album(albumKey)) }
+                MenuEntry(str(R.string.menu_go_to_album), close) { actions.navigate(Route.Album(albumKey)) }
             }
-            MenuEntry("Edit details", close) { actions.openEditSong(track.id) }
-            MenuEntry("Save to Music folder", close) { vm.exportTrack(track.id) }
-            MenuEntry("Remove from library", close) { actions.confirmDeleteTrack(track) }
+            MenuEntry(str(R.string.menu_edit_details), close) { actions.openEditSong(track.id) }
+            MenuEntry(str(R.string.menu_save_to_music), close) { vm.exportTrack(track.id) }
+            MenuEntry(str(R.string.menu_remove_from_library), close) { actions.confirmDeleteTrack(track) }
         }
     }
 }

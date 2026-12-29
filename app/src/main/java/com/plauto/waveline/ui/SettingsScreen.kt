@@ -256,6 +256,14 @@ fun SettingsScreen(ui: PlayerUi, actions: AppActions) {
 
                     SettingsDivider()
                     SettingsToggleRow(
+                        title = str(R.string.settings_show_lyrics),
+                        subtitle = str(R.string.settings_show_lyrics_sub),
+                        checked = settings.showLyrics,
+                        onCheckedChange = vm::setShowLyrics,
+                    )
+
+                    SettingsDivider()
+                    SettingsToggleRow(
                         title = str(R.string.settings_ambient_bg),
                         subtitle = str(R.string.settings_ambient_bg_sub),
                         checked = settings.ambientPlayerBg,
@@ -338,6 +346,17 @@ fun SettingsScreen(ui: PlayerUi, actions: AppActions) {
 
             item(key = "playback") {
                 SettingsSection(str(R.string.settings_playback)) {
+                    SettingsActionRow(
+                        title = str(R.string.eq_title),
+                        subtitle = if (settings.equalizer.enabled) {
+                            eqPresetLabel(settings.equalizer.preset)
+                        } else {
+                            str(R.string.eq_off)
+                        },
+                        actionLabel = str(R.string.settings_open),
+                        onAction = actions.openEqualizer,
+                    )
+                    SettingsDivider()
                     SettingsToggleRow(
                         title = str(R.string.settings_autoplay),
                         subtitle = str(R.string.settings_autoplay_sub),
