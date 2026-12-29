@@ -54,8 +54,8 @@ enum class AudioQuality(
     OPUS(
         key = "opus",
         label = "Best quality (Opus)",
-        subtitle = "Recommended — highest quality (-f ba)",
-        ytdlpFormat = "ba",
+        subtitle = "Recommended — highest quality (-f ba/b)",
+        ytdlpFormat = "ba/b",
     ),
     M4A(
         key = "m4a",

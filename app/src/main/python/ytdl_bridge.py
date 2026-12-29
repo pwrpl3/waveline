@@ -36,8 +36,9 @@ _update_root = None
 SOCKET_TIMEOUT = 20
 UA = "Waveline/1.0 (+https://github.com)"
 
-# Best audio-only stream (Opus preferred when available); Media3 plays opus/m4a natively.
-AUDIO_FORMAT = "ba"
+# Best audio-only stream (Opus preferred when available), falling back to best muxed format
+# if a video/client does not expose an audio-only stream. Media3 plays opus/m4a/mp4 natively.
+AUDIO_FORMAT = "ba/b"
 
 # android_vr does not need a JavaScript runtime or a PO token for most videos, which matters
 # because Android cannot run Deno/Node. Each fallback client is tried separately so a transient
@@ -787,7 +788,8 @@ def fetch_audio(video_id, out_dir, audio_format=None):
         os.makedirs(out_dir, exist_ok=True)
         extra = {"match_filter": _skip_live}
         if audio_format and str(audio_format).strip():
-            extra["format"] = str(audio_format).strip()
+            fmt = str(audio_format).strip()
+            extra["format"] = "ba/b" if fmt == "ba" else fmt
 
         def attempt(extractor_args):
             _, path = _run_once(yt, video_url(video_id), out_dir, _Silent(), extractor_args,
@@ -916,13 +918,18 @@ def download(query, out_dir, listener, audio_format=None):
         return json.dumps({"ok": False, "error": "yt-dlp could not be loaded: %s" % _short_error(exc)})
 
     os.makedirs(out_dir, exist_ok=True)
-    extra = {"format": str(audio_format).strip()} if audio_format and str(audio_format).strip() else None
+    fmt = str(audio_format).strip() if audio_format and str(audio_format).strip() else ""
+    if fmt == "ba":
+        fmt = "ba/b"
+    extra = {"format": fmt} if fmt else None
     # Every YouTube link form (youtu.be included) has been normalised above, so this check is reliable.
     attempts = list(YOUTUBE_CLIENT_ATTEMPTS) if kind in ("video", "search") else [None]
     errors = []
     saw_drm = False
+    saw_fmt = False
     idx = 0
     retried_drm = False
+    retried_fmt = False
     while idx < len(attempts):
         extractor_args = attempts[idx]
         idx += 1
@@ -969,9 +976,15 @@ def download(query, out_dir, listener, audio_format=None):
             code = classify_error(exc)[0]
             if code == "drm":
                 saw_drm = True
+            if "requested format is not available" in str(exc).lower():
+                saw_fmt = True
             if code in _FINAL_CODES:
                 break
-            if idx == len(attempts) and saw_drm and not retried_drm and kind in ("video", "search"):
+            if idx == len(attempts) and saw_fmt and not retried_fmt:
+                retried_fmt = True
+                extra = {"format": "bestaudio/best"}
+                attempts.append(YOUTUBE_CLIENT_ATTEMPTS[0] if kind in ("video", "search") else None)
+            elif idx == len(attempts) and saw_drm and not retried_drm and kind in ("video", "search"):
                 retried_drm = True
                 time.sleep(0.8)
                 attempts.append(YOUTUBE_CLIENT_ATTEMPTS[0])
