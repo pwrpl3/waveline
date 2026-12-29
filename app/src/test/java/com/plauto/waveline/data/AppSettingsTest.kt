@@ -46,7 +46,7 @@ class AppSettingsTest {
             assertEquals(quality, AudioQuality.fromKey(quality.key))
             assertTrue(quality.ytdlpFormat.isNotBlank())
         }
-        assertEquals("ba", AudioQuality.OPUS.ytdlpFormat)
+        assertEquals("ba/b", AudioQuality.OPUS.ytdlpFormat)
         assertEquals(AudioQuality.OPUS, AudioQuality.fromKey("best"))
         assertEquals(AudioQuality.OPUS, AudioQuality.fromKey(null))
         assertEquals(AudioQuality.OPUS, AudioQuality.fromKey("invalid"))
