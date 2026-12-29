@@ -354,6 +354,7 @@ fun SettingsScreen(ui: PlayerUi, actions: AppActions) {
                             str(R.string.eq_off)
                         },
                         actionLabel = str(R.string.settings_open),
+                        enabled = true,
                         onAction = actions.openEqualizer,
                     )
                     SettingsDivider()
