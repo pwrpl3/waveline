@@ -357,17 +357,26 @@ private fun TrackTitle(track: Track, modifier: Modifier, titleSize: Int, onArtis
 private fun WaveformBlock(ui: PlayerUi, position: State<Long>, actions: PlayerActions, waveModifier: Modifier) {
     var scrubMs by remember { mutableStateOf<Long?>(null) }
     Column(Modifier.fillMaxWidth()) {
-        WaveformView(
-            peaks = ui.peaks,
-            seed = ui.current?.id.orEmpty(),
-            positionMs = { position.value }, // read lazily, in the draw phase only
-            durationMs = ui.durationMs,
-            isPlaying = ui.isPlaying,
-            onSeek = actions.onSeek,
-            modifier = waveModifier.fillMaxWidth(),
-            animate = ui.settings.waveformAnimation,
-            onScrubPreview = { scrubMs = it },
-        )
+        when (ui.settings.progressStyle) {
+            com.plauto.waveline.data.ProgressBarStyle.WAVEFORM -> WaveformView(
+                peaks = ui.peaks,
+                seed = ui.current?.id.orEmpty(),
+                positionMs = { position.value }, // read lazily, in the draw phase only
+                durationMs = ui.durationMs,
+                isPlaying = ui.isPlaying,
+                onSeek = actions.onSeek,
+                modifier = waveModifier.fillMaxWidth(),
+                animate = ui.settings.waveformAnimation,
+                onScrubPreview = { scrubMs = it },
+            )
+            com.plauto.waveline.data.ProgressBarStyle.LINE -> LineProgressBar(
+                positionMs = { position.value },
+                durationMs = ui.durationMs,
+                onSeek = actions.onSeek,
+                modifier = Modifier.fillMaxWidth().height(32.dp),
+                onScrubPreview = { scrubMs = it },
+            )
+        }
         TimeRow(position, ui.durationMs, scrubMs)
     }
 }

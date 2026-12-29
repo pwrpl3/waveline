@@ -175,3 +175,104 @@ fun WaveformView(
         }
     }
 }
+
+/**
+ * Clean minimal line scrubber with a smooth rounded track and interactive thumb dot.
+ * Uses the same lazy [positionMs] draw-phase read and live [onScrubPreview] callbacks as [WaveformView].
+ */
+@Composable
+fun LineProgressBar(
+    positionMs: () -> Long,
+    durationMs: Long,
+    onSeek: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+    onScrubPreview: (Long?) -> Unit = {},
+) {
+    val seek by rememberUpdatedState(onSeek)
+    val scrubPreview by rememberUpdatedState(onScrubPreview)
+    var dragFraction by remember { mutableStateOf<Float?>(null) }
+    val thumbScale by animateFloatAsState(
+        targetValue = if (dragFraction != null) 1.45f else 1f,
+        animationSpec = tween(140),
+        label = "lineThumbScale",
+    )
+
+    Canvas(
+        modifier = modifier
+            .semantics {
+                contentDescription = "Playback scrubber"
+                if (durationMs > 0) {
+                    val current = (dragFraction ?: (positionMs().toFloat() / durationMs)).coerceIn(0f, 1f)
+                    progressBarRangeInfo = ProgressBarRangeInfo(current, 0f..1f)
+                    setProgress { target ->
+                        seek((target.coerceIn(0f, 1f) * durationMs).toLong())
+                        true
+                    }
+                }
+            }
+            .pointerInput(durationMs) {
+                detectTapGestures { offset ->
+                    if (durationMs > 0) {
+                        seek((offset.x / size.width).coerceIn(0f, 1f).times(durationMs).toLong())
+                    }
+                }
+            }
+            .pointerInput(durationMs) {
+                detectHorizontalDragGestures(
+                    onDragStart = { offset ->
+                        val f = (offset.x / size.width).coerceIn(0f, 1f)
+                        dragFraction = f
+                        if (durationMs > 0) scrubPreview((f * durationMs).toLong())
+                    },
+                    onDragEnd = {
+                        val f = dragFraction
+                        if (f != null && durationMs > 0) seek((f * durationMs).toLong())
+                        dragFraction = null
+                        scrubPreview(null)
+                    },
+                    onDragCancel = {
+                        dragFraction = null
+                        scrubPreview(null)
+                    },
+                ) { change, _ ->
+                    change.consume()
+                    val f = (change.position.x / size.width).coerceIn(0f, 1f)
+                    dragFraction = f
+                    if (durationMs > 0) scrubPreview((f * durationMs).toLong())
+                }
+            },
+    ) {
+        val progress = when {
+            dragFraction != null -> dragFraction!!
+            durationMs > 0L -> (positionMs().toFloat() / durationMs).coerceIn(0f, 1f)
+            else -> 0f
+        }
+        val trackHeight = (if (dragFraction != null) 5.dp else 4.dp).toPx()
+        val thumbRadius = 6.dp.toPx() * thumbScale
+        val pad = thumbRadius
+        val startX = pad
+        val endX = (size.width - pad).coerceAtLeast(startX)
+        val centerY = size.height / 2f
+        val thumbX = startX + (endX - startX) * progress
+
+        drawLine(
+            color = Color.White.copy(alpha = 0.24f),
+            start = Offset(startX, centerY),
+            end = Offset(endX, centerY),
+            strokeWidth = trackHeight,
+            cap = StrokeCap.Round,
+        )
+        drawLine(
+            color = Color.White,
+            start = Offset(startX, centerY),
+            end = Offset(thumbX, centerY),
+            strokeWidth = trackHeight,
+            cap = StrokeCap.Round,
+        )
+        drawCircle(
+            color = Color.White,
+            radius = thumbRadius,
+            center = Offset(thumbX, centerY),
+        )
+    }
+}

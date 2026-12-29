@@ -271,12 +271,47 @@ fun SettingsScreen(ui: PlayerUi, actions: AppActions) {
                     )
 
                     SettingsDivider()
-                    SettingsToggleRow(
-                        title = str(R.string.settings_waveform_anim),
-                        subtitle = str(R.string.settings_waveform_anim_sub),
-                        checked = settings.waveformAnimation,
-                        onCheckedChange = vm::setWaveformAnimation,
-                    )
+                    SettingsSubheader(str(R.string.settings_progress_style))
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        com.plauto.waveline.data.ProgressBarStyle.entries.forEach { option ->
+                            val selected = settings.progressStyle == option
+                            val label = when (option) {
+                                com.plauto.waveline.data.ProgressBarStyle.WAVEFORM -> str(R.string.progress_style_waveform)
+                                com.plauto.waveline.data.ProgressBarStyle.LINE -> str(R.string.progress_style_line)
+                            }
+                            Box(
+                                Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (selected) WaveColors.Accent else WaveColors.SurfaceHigh)
+                                    .clickable { vm.setProgressStyle(option) }
+                                    .padding(vertical = 10.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    label,
+                                    color = if (selected && settings.accent.darkOnAccent) Color.Black else Color.White,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
+                        }
+                    }
+
+                    if (settings.progressStyle == com.plauto.waveline.data.ProgressBarStyle.WAVEFORM) {
+                        SettingsDivider()
+                        SettingsToggleRow(
+                            title = str(R.string.settings_waveform_anim),
+                            subtitle = str(R.string.settings_waveform_anim_sub),
+                            checked = settings.waveformAnimation,
+                            onCheckedChange = vm::setWaveformAnimation,
+                        )
+                    }
                 }
             }
 

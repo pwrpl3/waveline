@@ -39,6 +39,11 @@ class AppSettingsTest {
         }
         assertEquals(LyricsAlign.LEFT, LyricsAlign.fromKey(null))
         assertEquals(LyricsAlign.LEFT, LyricsAlign.fromKey("invalid"))
+        for (style in ProgressBarStyle.entries) {
+            assertEquals(style, ProgressBarStyle.fromKey(style.key))
+        }
+        assertEquals(ProgressBarStyle.WAVEFORM, ProgressBarStyle.fromKey(null))
+        assertEquals(ProgressBarStyle.WAVEFORM, ProgressBarStyle.fromKey("invalid"))
     }
 
     @Test fun audioQualityKeyRoundTripsAndFallsBackToOpus() {
@@ -60,6 +65,7 @@ class AppSettingsTest {
         assertEquals(BackgroundTheme.MATTE_DARK, defaults.theme)
         assertEquals(LyricsAlign.LEFT, defaults.lyricsAlign)
         assertFalse(defaults.ambientPlayerBg)
+        assertEquals(ProgressBarStyle.WAVEFORM, defaults.progressStyle)
         assertTrue(defaults.waveformAnimation)
         assertEquals(AudioQuality.OPUS, defaults.audioQuality)
         assertTrue(defaults.autoplaySimilar)

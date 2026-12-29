@@ -44,6 +44,16 @@ enum class LyricsAlign(val key: String, val label: String) {
     }
 }
 
+/** Progress bar style in the Now Playing screen. */
+enum class ProgressBarStyle(val key: String, val label: String) {
+    WAVEFORM("waveform", "Waveform"),
+    LINE("line", "Line");
+
+    companion object {
+        fun fromKey(key: String?): ProgressBarStyle = entries.firstOrNull { it.key == key } ?: WAVEFORM
+    }
+}
+
 /** Audio format / quality preset passed to yt-dlp for downloads and streaming. */
 enum class AudioQuality(
     val key: String,
@@ -98,6 +108,7 @@ data class AppSettings(
     val showLyrics: Boolean = true,
     val lyricsAlign: LyricsAlign = LyricsAlign.LEFT,
     val ambientPlayerBg: Boolean = false,
+    val progressStyle: ProgressBarStyle = ProgressBarStyle.WAVEFORM,
     val waveformAnimation: Boolean = true,
     val audioQuality: AudioQuality = AudioQuality.OPUS,
     val autoplaySimilar: Boolean = true,

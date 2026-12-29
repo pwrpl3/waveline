@@ -74,6 +74,9 @@
     <string name="align_center">Ortalı</string>
     <string name="settings_ambient_bg">Ortam oynatıcı arka planı</string>
     <string name="settings_ambient_bg_sub">Şimdi Çalınıyor arka planını kapak rengine göre tonla</string>
+    <string name="settings_progress_style">İlerleme çubuğu stili</string>
+    <string name="progress_style_waveform">Dalga formu</string>
+    <string name="progress_style_line">Çizgi</string>
     <string name="settings_waveform_anim">Dalga formu animasyonu</string>
     <string name="settings_waveform_anim_sub">Çalarken oynatma çubuğu çevresindeki dalga çubuklarını canlandır</string>
 

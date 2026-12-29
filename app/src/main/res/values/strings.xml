@@ -74,6 +74,9 @@
     <string name="align_center">Centered</string>
     <string name="settings_ambient_bg">Ambient player background</string>
     <string name="settings_ambient_bg_sub">Tint the Now Playing backdrop using the current cover art</string>
+    <string name="settings_progress_style">Progress bar style</string>
+    <string name="progress_style_waveform">Waveform</string>
+    <string name="progress_style_line">Line</string>
     <string name="settings_waveform_anim">Waveform animation</string>
     <string name="settings_waveform_anim_sub">Animate the waveform bars near the playhead while playing</string>
 

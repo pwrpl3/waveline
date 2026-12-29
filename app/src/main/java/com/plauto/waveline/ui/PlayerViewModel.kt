@@ -1658,6 +1658,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         showLyrics = prefs.getBoolean(PREF_SHOW_LYRICS, true),
         lyricsAlign = LyricsAlign.fromKey(prefs.getString(PREF_LYRICS_ALIGN, null)),
         ambientPlayerBg = prefs.getBoolean(PREF_AMBIENT_BG, false),
+        progressStyle = com.plauto.waveline.data.ProgressBarStyle.fromKey(prefs.getString(PREF_PROGRESS_STYLE, null)),
         waveformAnimation = prefs.getBoolean(PREF_WAVEFORM_ANIM, true),
         audioQuality = AudioQuality.fromKey(prefs.getString(PREF_AUDIO_QUALITY, null)),
         autoplaySimilar = prefs.getBoolean(PREF_AUTOPLAY_SIMILAR, true),
@@ -1744,6 +1745,11 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         _ui.update { it.copy(settings = it.settings.copy(ambientPlayerBg = enabled)) }
     }
 
+    fun setProgressStyle(style: com.plauto.waveline.data.ProgressBarStyle) {
+        prefs.edit().putString(PREF_PROGRESS_STYLE, style.key).apply()
+        _ui.update { it.copy(settings = it.settings.copy(progressStyle = style)) }
+    }
+
     fun setWaveformAnimation(enabled: Boolean) {
         prefs.edit().putBoolean(PREF_WAVEFORM_ANIM, enabled).apply()
         _ui.update { it.copy(settings = it.settings.copy(waveformAnimation = enabled)) }
@@ -1822,6 +1828,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         const val PREF_SHOW_LYRICS = "show_lyrics"
         const val PREF_LYRICS_ALIGN = "lyrics_align"
         const val PREF_AMBIENT_BG = "ambient_player_bg"
+        const val PREF_PROGRESS_STYLE = "progress_style"
         const val PREF_WAVEFORM_ANIM = "waveform_animation"
         const val PREF_AUDIO_QUALITY = "audio_quality"
         const val PREF_AUTOPLAY_SIMILAR = "autoplay_similar"
