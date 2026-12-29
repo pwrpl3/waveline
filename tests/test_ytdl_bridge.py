@@ -214,10 +214,26 @@ def test_error_codes():
         "Sign in to confirm you\u2019re not a bot": "sign_in",
         "Unable to download webpage: <urlopen error timed out>": "network",
         "Unable to download webpage: HTTP Error 404: Not Found": "unavailable",
+        "ERROR: [youtube] x: This video is DRM protected": "drm",
         "something odd": "other",
     }
     for text, code in cases.items():
         assert b.classify_error(Exception(text))[0] == code, text
+
+
+def test_with_clients_retries_transient_drm_error(monkeypatch):
+    monkeypatch.setattr(b.time, "sleep", lambda _: None)
+    seen = []
+
+    def flaky(extractor_args):
+        seen.append(extractor_args)
+        if len(seen) <= len(b.YOUTUBE_CLIENT_ATTEMPTS):
+            raise Exception("ERROR: [youtube] x: This video is DRM protected")
+        return "ok"
+
+    assert b._with_clients(flaky) == "ok"
+    assert len(seen) == len(b.YOUTUBE_CLIENT_ATTEMPTS) + 1
+    assert seen[-1] == b.YOUTUBE_CLIENT_ATTEMPTS[0]
 
 
 def test_online_entries_skip_unplayable_and_duplicates():

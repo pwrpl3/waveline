@@ -40,11 +40,15 @@ UA = "Waveline/1.0 (+https://github.com)"
 AUDIO_FORMAT = "ba"
 
 # android_vr does not need a JavaScript runtime or a PO token for most videos, which matters
-# because Android cannot run Deno/Node. The later entries are fall-backs for videos it can't see.
+# because Android cannot run Deno/Node. Each fallback client is tried separately so a transient
+# DRM/SABR error on one client (e.g. tv) does not stop yt-dlp from trying the others.
 YOUTUBE_CLIENT_ATTEMPTS = [
     {"youtube": {"player_client": ["android_vr"]}},
+    {"youtube": {"player_client": ["ios"]}},
+    {"youtube": {"player_client": ["android"]}},
+    {"youtube": {"player_client": ["tv"]}},
+    {"youtube": {"player_client": ["mweb"]}},
     None,  # yt-dlp's default clients
-    {"youtube": {"player_client": ["tv", "ios", "mweb"]}},
 ]
 # Another client cannot change these outcomes, so don't waste time retrying.
 _FINAL_CODES = {"private", "members", "invalid", "network"}
@@ -467,6 +471,8 @@ _ERROR_RULES = (
      "This video isn't available in your country."),
     ("live", ("live event will begin", "premieres in", "live stream recording is not available"),
      "This stream or premiere isn't available yet."),
+    ("drm", ("drm protected", "drm-protected", "is drm"),
+     "YouTube temporarily flagged this stream as DRM protected. Try 'Update yt-dlp' or retry."),
     ("forbidden", ("http error 403",),
      "The server refused the request (HTTP 403). Try 'Update yt-dlp' and retry."),
     ("unavailable", ("video unavailable", "video is unavailable", "video is not available", "has been removed",
@@ -506,13 +512,25 @@ def _failure(exc):
 def _with_clients(attempt):
     """Run `attempt(extractor_args)` with each YouTube client until one works."""
     errors = []
+    saw_drm = False
     for extractor_args in YOUTUBE_CLIENT_ATTEMPTS:
         try:
             return attempt(extractor_args)
         except Exception as exc:  # noqa: BLE001
             errors.append(exc)
-            if classify_error(exc)[0] in _FINAL_CODES:
+            code = classify_error(exc)[0]
+            if code == "drm":
+                saw_drm = True
+            if code in _FINAL_CODES:
                 break
+    # YouTube occasionally serves a false-positive DRM manifest on the first session hit;
+    # one fresh retry with android_vr after a brief pause usually succeeds.
+    if saw_drm and not any(classify_error(e)[0] in _FINAL_CODES for e in errors):
+        time.sleep(0.8)
+        try:
+            return attempt(YOUTUBE_CLIENT_ATTEMPTS[0])
+        except Exception as exc:  # noqa: BLE001
+            errors.append(exc)
     raise _most_useful(errors)
 
 
@@ -900,9 +918,14 @@ def download(query, out_dir, listener, audio_format=None):
     os.makedirs(out_dir, exist_ok=True)
     extra = {"format": str(audio_format).strip()} if audio_format and str(audio_format).strip() else None
     # Every YouTube link form (youtu.be included) has been normalised above, so this check is reliable.
-    attempts = YOUTUBE_CLIENT_ATTEMPTS if kind in ("video", "search") else [None]
+    attempts = list(YOUTUBE_CLIENT_ATTEMPTS) if kind in ("video", "search") else [None]
     errors = []
-    for extractor_args in attempts:
+    saw_drm = False
+    idx = 0
+    retried_drm = False
+    while idx < len(attempts):
+        extractor_args = attempts[idx]
+        idx += 1
         if _asked_to_stop(listener):
             return json.dumps({"ok": False, "cancelled": True, "error": "Download cancelled."})
         try:
@@ -943,7 +966,15 @@ def download(query, out_dir, listener, audio_format=None):
             if isinstance(exc, (KeyboardInterrupt, SystemExit)):
                 raise
             errors.append(exc)
-            if classify_error(exc)[0] in _FINAL_CODES:
+            code = classify_error(exc)[0]
+            if code == "drm":
+                saw_drm = True
+            if code in _FINAL_CODES:
                 break
-            time.sleep(0.3)
+            if idx == len(attempts) and saw_drm and not retried_drm and kind in ("video", "search"):
+                retried_drm = True
+                time.sleep(0.8)
+                attempts.append(YOUTUBE_CLIENT_ATTEMPTS[0])
+            else:
+                time.sleep(0.3)
     return _failure(_most_useful(errors))
