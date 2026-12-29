@@ -2,6 +2,8 @@ package com.plauto.waveline.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,10 +15,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -35,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import com.plauto.waveline.R
 import com.plauto.waveline.data.ArtistEntry
 import com.plauto.waveline.data.LibraryIndex
+import com.plauto.waveline.data.PlaySource
 import com.plauto.waveline.data.Playlist
 import com.plauto.waveline.data.Track
 import java.util.Calendar
@@ -110,6 +117,37 @@ fun HomeScreen(ui: PlayerUi, index: LibraryIndex, actions: AppActions) {
                 IconButton(onClick = { actions.navigate(Route.Settings) }) {
                     Icon(Icons.Rounded.Settings, contentDescription = str(R.string.settings_title), tint = Color.White)
                 }
+            }
+        }
+
+        item(key = "quick-actions") {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (ui.library.isNotEmpty()) {
+                    QuickActionPill(
+                        label = str(R.string.quick_shuffle_all),
+                        icon = Icons.Rounded.Shuffle,
+                        accent = true,
+                        onClick = {
+                            vm.playAll(ui.library.map { it.id }, shuffle = true, PlaySource(PlaySource.Kind.Songs))
+                        },
+                    )
+                }
+                QuickActionPill(
+                    label = str(R.string.download_music),
+                    icon = Icons.Rounded.Download,
+                    onClick = { actions.openDownload("") },
+                )
+                QuickActionPill(
+                    label = str(R.string.import_playlist),
+                    icon = Icons.Rounded.FileDownload,
+                    onClick = actions.openImport,
+                )
             }
         }
 

@@ -1,6 +1,7 @@
 package com.plauto.waveline.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -29,6 +30,7 @@ import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Repeat
@@ -89,6 +91,7 @@ class PlayerActions(
     val onSleepOff: () -> Unit,
     val onToggleLyrics: () -> Unit,
     val onOpenEqualizer: () -> Unit,
+    val onGoToArtist: () -> Unit,
 )
 
 /**
@@ -221,7 +224,7 @@ private fun WideLayout(ui: PlayerUi, position: State<Long>, actions: PlayerActio
                     Modifier.weight(1f),
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    TrackTitle(track, Modifier.fillMaxWidth(), titleSize = if (short) 26 else 34)
+                    TrackTitle(track, Modifier.fillMaxWidth(), titleSize = if (short) 26 else 34, onArtistClick = actions.onGoToArtist)
                     Spacer(Modifier.height(if (short) 10.dp else 16.dp))
                     WaveformBlock(ui, position, actions, Modifier.height(if (short) 44.dp else 56.dp))
                     Spacer(Modifier.height(if (short) 4.dp else 10.dp))
@@ -247,7 +250,7 @@ private fun WideLayout(ui: PlayerUi, position: State<Long>, actions: PlayerActio
                 )
                 Spacer(Modifier.height(20.dp))
             }
-            TrackTitle(track, Modifier.fillMaxWidth(), titleSize = 24)
+            TrackTitle(track, Modifier.fillMaxWidth(), titleSize = 24, onArtistClick = actions.onGoToArtist)
             Spacer(Modifier.height(14.dp))
             WaveformBlock(ui, position, actions, Modifier.height(if (short) 56.dp else 72.dp))
             Spacer(Modifier.height(if (short) 4.dp else 12.dp))
@@ -292,7 +295,7 @@ private fun PortraitLayout(ui: PlayerUi, position: State<Long>, actions: PlayerA
                 targetPx = 1000,
             )
             Spacer(Modifier.height(24.dp))
-            TrackTitle(track, Modifier.fillMaxWidth(), titleSize = 26)
+            TrackTitle(track, Modifier.fillMaxWidth(), titleSize = 26, onArtistClick = actions.onGoToArtist)
             Spacer(Modifier.height(16.dp))
             WaveformBlock(ui, position, actions, Modifier.height(60.dp))
             Spacer(Modifier.height(10.dp))
@@ -304,7 +307,7 @@ private fun PortraitLayout(ui: PlayerUi, position: State<Long>, actions: PlayerA
         Row(Modifier.swipeDownToClose(actions.onCollapse), verticalAlignment = Alignment.CenterVertically) {
             CoverArt(track.coverPath, Modifier.size(60.dp), cornerDp = 10, targetPx = 240)
             Spacer(Modifier.size(14.dp))
-            TrackTitle(track, Modifier.weight(1f), titleSize = 20)
+            TrackTitle(track, Modifier.weight(1f), titleSize = 20, onArtistClick = actions.onGoToArtist)
         }
         Spacer(Modifier.height(14.dp))
         WaveformBlock(ui, position, actions, Modifier.height(60.dp))
@@ -329,7 +332,7 @@ private fun PortraitLayout(ui: PlayerUi, position: State<Long>, actions: PlayerA
 // ---------------------------------------------------------------------------------------------
 
 @Composable
-private fun TrackTitle(track: Track, modifier: Modifier, titleSize: Int) {
+private fun TrackTitle(track: Track, modifier: Modifier, titleSize: Int, onArtistClick: () -> Unit = {}) {
     Column(modifier) {
         Text(
             track.title,
@@ -345,6 +348,7 @@ private fun TrackTitle(track: Track, modifier: Modifier, titleSize: Int) {
             fontSize = (titleSize - 5).sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            modifier = if (!track.isRemote) Modifier.clickable(onClick = onArtistClick) else Modifier,
         )
     }
 }
@@ -387,16 +391,16 @@ private fun TransportRow(ui: PlayerUi, actions: PlayerActions, modifier: Modifie
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BigIcon(Icons.Rounded.SkipPrevious, "Previous", 40.dp, actions.onPrevious)
+        BigIcon(Icons.Rounded.SkipPrevious, str(R.string.cd_previous), 40.dp, actions.onPrevious)
         Spacer(Modifier.size(20.dp))
         BigIcon(
             if (ui.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-            if (ui.isPlaying) "Pause" else "Play",
+            str(R.string.cd_play_pause),
             56.dp,
             actions.onPlayPause,
         )
         Spacer(Modifier.size(20.dp))
-        BigIcon(Icons.Rounded.SkipNext, "Next", 40.dp, actions.onNext)
+        BigIcon(Icons.Rounded.SkipNext, str(R.string.cd_next), 40.dp, actions.onNext)
     }
 }
 
@@ -407,7 +411,7 @@ private fun BigIcon(icon: ImageVector, description: String, size: androidx.compo
     }
 }
 
-/** Shuffle / repeat on the left; like, playlists, lyrics and the queue on the right. */
+/** Shuffle / repeat on the left; like, playlists, 1-tap lyrics toggle, lyrics timing, and queue on the right. */
 @Composable
 private fun BottomBar(ui: PlayerUi, actions: PlayerActions) {
     val track = ui.current
@@ -422,14 +426,14 @@ private fun BottomBar(ui: PlayerUi, actions: PlayerActions) {
         Row {
             IconButton(onClick = actions.onShuffle, enabled = hasTrack) {
                 Icon(
-                    Icons.Rounded.Shuffle, "Shuffle",
+                    Icons.Rounded.Shuffle, str(R.string.shuffle),
                     tint = if (ui.shuffle) WaveColors.Accent else dim,
                 )
             }
             IconButton(onClick = actions.onRepeat, enabled = hasTrack) {
                 Icon(
                     if (ui.repeatMode == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
-                    "Repeat",
+                    str(R.string.cd_repeat),
                     tint = if (ui.repeatMode != Player.REPEAT_MODE_OFF) WaveColors.Accent else dim,
                 )
             }
@@ -438,32 +442,42 @@ private fun BottomBar(ui: PlayerUi, actions: PlayerActions) {
             // Likes and playlists hold saved songs, so a streamed song offers Download instead.
             if (track?.isRemote == true) {
                 IconButton(onClick = actions.onDownload) {
-                    Icon(Icons.Rounded.Download, "Download to library", tint = Color.White)
+                    Icon(Icons.Rounded.Download, str(R.string.download_music), tint = Color.White)
                 }
             } else {
                 IconButton(onClick = actions.onToggleLike, enabled = hasTrack) {
                     Icon(
                         if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                        if (liked) "Remove from Liked Songs" else "Add to Liked Songs",
+                        if (liked) str(R.string.menu_remove_liked) else str(R.string.menu_add_liked),
                         tint = if (liked) WaveColors.Accent else Color.White,
                     )
                 }
                 IconButton(onClick = actions.onAddToPlaylist, enabled = hasTrack) {
-                    Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, "Add to playlist", tint = Color.White)
+                    Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, str(R.string.add_to_playlist), tint = Color.White)
                 }
             }
-            LyricsMenu(
-                showLyrics = ui.settings.showLyrics,
-                delayMs = ui.syncDelayMs,
-                enabled = hasTrack,
-                onToggleLyrics = actions.onToggleLyrics,
-                onStep = actions.onSyncDelayStep,
-                onReset = actions.onSyncDelayReset,
-                onChoose = actions.onChooseLyrics,
-                onReload = actions.onRefreshLyrics,
-            )
+            // Dedicated 1-tap Lyrics On/Off toggle
+            IconButton(onClick = actions.onToggleLyrics, enabled = hasTrack) {
+                Icon(
+                    Icons.Rounded.Lyrics,
+                    contentDescription = if (ui.settings.showLyrics) str(R.string.lyrics_menu_hide) else str(R.string.lyrics_menu_show),
+                    tint = if (ui.settings.showLyrics) WaveColors.Accent else dim,
+                )
+            }
+            if (ui.settings.showLyrics) {
+                LyricsMenu(
+                    showLyrics = ui.settings.showLyrics,
+                    delayMs = ui.syncDelayMs,
+                    enabled = hasTrack,
+                    onToggleLyrics = actions.onToggleLyrics,
+                    onStep = actions.onSyncDelayStep,
+                    onReset = actions.onSyncDelayReset,
+                    onChoose = actions.onChooseLyrics,
+                    onReload = actions.onRefreshLyrics,
+                )
+            }
             IconButton(onClick = actions.onOpenQueue) {
-                Icon(Icons.AutoMirrored.Rounded.QueueMusic, "Queue", tint = Color.White)
+                Icon(Icons.AutoMirrored.Rounded.QueueMusic, str(R.string.cd_queue), tint = Color.White)
             }
         }
     }

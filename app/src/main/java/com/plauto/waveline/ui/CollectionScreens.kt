@@ -167,11 +167,19 @@ fun PlaylistScreen(id: String, ui: PlayerUi, actions: AppActions) {
         playlist.trackIds.withIndex().associate { (i, id) -> id to i }
     }
     var menuOpen by remember { mutableStateOf(false) }
+    var filterQuery by rememberSaveable(id) { mutableStateOf("") }
+    val foldedQuery = remember(filterQuery) { com.plauto.waveline.data.TextFold.fold(filterQuery.trim()) }
     val source = PlaySource(PlaySource.Kind.Playlist, playlist.id, playlist.name)
     val playlistLabel = str(R.string.playlist_label)
 
     // The order on screen follows the finger; it is saved when the song is let go.
     var order by remember(tracks) { mutableStateOf(tracks) }
+    val visibleTracks = remember(order, foldedQuery) {
+        if (foldedQuery.isEmpty()) order else order.filter {
+            com.plauto.waveline.data.TextFold.fold(it.title).contains(foldedQuery) ||
+                com.plauto.waveline.data.TextFold.fold(it.artist).contains(foldedQuery)
+        }
+    }
     val listState = rememberLazyListState()
     val reorder = rememberReorderableLazyListState(listState) { from, to ->
         val a = order.indexOfFirst { it.id == from.key }
@@ -221,21 +229,44 @@ fun PlaylistScreen(id: String, ui: PlayerUi, actions: AppActions) {
                 }
             }
         } else {
-            items(order, key = { it.id }) { track ->
-                ReorderableItem(reorder, key = track.id) { dragging ->
+            item(key = "playlist-filter") {
+                InlineFilterBar(
+                    query = filterQuery,
+                    onQueryChange = { filterQuery = it },
+                    placeholder = str(R.string.filter_playlist_placeholder),
+                )
+            }
+            if (foldedQuery.isEmpty()) {
+                items(order, key = { it.id }) { track ->
+                    ReorderableItem(reorder, key = track.id) { dragging ->
+                        TrackRow(
+                            track = track,
+                            ui = ui,
+                            actions = actions,
+                            onClick = { vm.playFrom(ids, track.id, source) },
+                            modifier = Modifier.background(if (dragging) WaveColors.SurfaceHigh else Color.Transparent),
+                            // Indices into the stored list: ids of songs that no longer exist are skipped when displayed.
+                            menu = TrackMenuOptions(
+                                playlistId = playlist.id,
+                                position = positions[track.id] ?: -1,
+                                count = playlist.trackIds.size,
+                            ),
+                            dragHandle = Modifier.draggableHandle(onDragStopped = { saveOrder() }),
+                        )
+                    }
+                }
+            } else {
+                items(visibleTracks, key = { "filtered/" + it.id }) { track ->
                     TrackRow(
                         track = track,
                         ui = ui,
                         actions = actions,
                         onClick = { vm.playFrom(ids, track.id, source) },
-                        modifier = Modifier.background(if (dragging) WaveColors.SurfaceHigh else Color.Transparent),
-                        // Indices into the stored list: ids of songs that no longer exist are skipped when displayed.
                         menu = TrackMenuOptions(
                             playlistId = playlist.id,
                             position = positions[track.id] ?: -1,
                             count = playlist.trackIds.size,
                         ),
-                        dragHandle = Modifier.draggableHandle(onDragStopped = { saveOrder() }),
                     )
                 }
             }

@@ -231,4 +231,17 @@
     <string name="cd_previous">Önceki</string>
     <string name="cd_play_pause">Çal veya duraklat</string>
     <string name="cd_next">Sonraki</string>
+    <string name="cd_repeat">Yinele</string>
+    <string name="cd_queue">Sıra</string>
+
+    <!-- Usability & Search -->
+    <string name="quick_shuffle_all">Tümünü karıştır</string>
+    <string name="filter_library_placeholder">Kitaplığında filtrele…</string>
+    <string name="filter_playlist_placeholder">Çalma listesinde ara…</string>
+    <string name="downloaded">İndirildi</string>
+    <string name="search_youtube_for">YouTube’da “%1$s” ara</string>
+    <string name="search_youtube_sub">Tek dokunuşla dinle veya indir</string>
+    <string name="searching_youtube">YouTube’da aranıyor…</string>
+    <string name="search_youtube_empty">YouTube’da “%1$s” için sonuç bulunamadı.</string>
+    <string name="search_youtube_hint">Bir şarkı ara veya YouTube bağlantısı yapıştır.</string>
 </resources>

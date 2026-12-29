@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -12,7 +13,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -31,21 +35,28 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.plauto.waveline.R
 import com.plauto.waveline.data.OnlineSong
 
-/** The "YouTube" side of the Search tab. Tap a result to play it; the menu queues or saves it. */
+/** The "YouTube" side of the Search tab. Tap a result to play it; tap Download to save it right away. */
 @Composable
 fun ColumnScope.OnlineSearchContent(query: String, ui: PlayerUi, actions: AppActions, focus: FocusManager) {
     val vm = actions.vm
     val state = ui.online
     val typed = query.trim()
 
+    val downloadedIds = remember(ui.library) { ui.library.map { it.id }.toSet() }
+    val downloadedUrls = remember(ui.library) { ui.library.map { it.sourceUrl }.toSet() }
+    val activeQueries = remember(ui.downloads) {
+        ui.downloads.filter { it.pending }.map { it.query }.toSet()
+    }
+
     LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
         if (typed.isNotEmpty() && typed != state.query) {
             item(key = "go") {
                 ListRow(
-                    title = "Search YouTube for \u201C$typed\u201D",
-                    subtitle = "Listen to a result or add it to your queue",
+                    title = str(R.string.search_youtube_for, typed),
+                    subtitle = str(R.string.search_youtube_sub),
                     onClick = {
                         focus.clearFocus()
                         vm.searchOnline(typed)
@@ -62,7 +73,7 @@ fun ColumnScope.OnlineSearchContent(query: String, ui: PlayerUi, actions: AppAct
                 ) {
                     CircularProgressIndicator(color = WaveColors.Accent)
                     Spacer(Modifier.height(12.dp))
-                    Text("Searching YouTube\u2026", color = WaveColors.TextSecondary)
+                    Text(str(R.string.searching_youtube), color = WaveColors.TextSecondary)
                 }
             }
         }
@@ -71,18 +82,27 @@ fun ColumnScope.OnlineSearchContent(query: String, ui: PlayerUi, actions: AppAct
             item(key = "error") {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     EmptyHint(error)
-                    TextButton(onClick = { vm.searchOnline(state.query) }) { Text("Try again", color = WaveColors.Accent) }
+                    TextButton(onClick = { vm.searchOnline(state.query) }) { Text(str(R.string.retry), color = WaveColors.Accent) }
                 }
             }
         }
         items(state.results, key = { it.videoId }) { song ->
+            val localId = "Youtube-${song.videoId}"
+            val isDownloaded = localId in downloadedIds || song.url in downloadedUrls
+            val isDownloading = song.url in activeQueries
             OnlineRow(
                 song = song,
                 busy = song.videoId in ui.preparing,
+                downloaded = isDownloaded,
+                downloading = isDownloading,
                 actions = actions,
-                onClick = {
+                onPlay = {
                     focus.clearFocus()
                     vm.playOnline(song)
+                },
+                onDownload = {
+                    focus.clearFocus()
+                    vm.startDownload(song.url)
                 },
             )
         }
@@ -90,8 +110,8 @@ fun ColumnScope.OnlineSearchContent(query: String, ui: PlayerUi, actions: AppAct
             val done = state.query.isNotEmpty() && typed == state.query
             item(key = "hint") {
                 EmptyHint(
-                    if (done) "Nothing found on YouTube for \u201C${state.query}\u201D."
-                    else "Search for a song, or paste a YouTube video link.",
+                    if (done) str(R.string.search_youtube_empty, state.query)
+                    else str(R.string.search_youtube_hint),
                 )
             }
         }
@@ -100,7 +120,15 @@ fun ColumnScope.OnlineSearchContent(query: String, ui: PlayerUi, actions: AppAct
 }
 
 @Composable
-private fun OnlineRow(song: OnlineSong, busy: Boolean, actions: AppActions, onClick: () -> Unit) {
+private fun OnlineRow(
+    song: OnlineSong,
+    busy: Boolean,
+    downloaded: Boolean,
+    downloading: Boolean,
+    actions: AppActions,
+    onPlay: () -> Unit,
+    onDownload: () -> Unit,
+) {
     val vm = actions.vm
     var menuOpen by remember { mutableStateOf(false) }
     val length = if (song.durationMs > 0) " \u00B7 " + formatTime(song.durationMs) else ""
@@ -108,30 +136,69 @@ private fun OnlineRow(song: OnlineSong, busy: Boolean, actions: AppActions, onCl
     ListRow(
         title = song.title,
         subtitle = song.channel + length,
-        onClick = onClick,
+        onClick = onPlay,
         trailing = {
-            if (busy) {
-                Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(Modifier.size(22.dp), color = WaveColors.Accent, strokeWidth = 2.dp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (busy) {
+                    Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(Modifier.size(20.dp), color = WaveColors.Accent, strokeWidth = 2.dp)
+                    }
+                } else {
+                    IconButton(onClick = onPlay, modifier = Modifier.size(40.dp)) {
+                        Icon(
+                            Icons.Rounded.PlayArrow,
+                            contentDescription = str(R.string.play),
+                            tint = Color.White.copy(alpha = 0.9f),
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
                 }
-            } else {
+                when {
+                    downloaded -> {
+                        Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                            Icon(
+                                Icons.Rounded.CheckCircle,
+                                contentDescription = str(R.string.downloaded),
+                                tint = WaveColors.Accent,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
+                    downloading -> {
+                        Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(Modifier.size(18.dp), color = WaveColors.Accent, strokeWidth = 2.dp)
+                        }
+                    }
+                    else -> {
+                        IconButton(onClick = onDownload, modifier = Modifier.size(40.dp)) {
+                            Icon(
+                                Icons.Rounded.Download,
+                                contentDescription = str(R.string.download_music),
+                                tint = Color.White.copy(alpha = 0.85f),
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
+                }
                 Box {
-                    IconButton(onClick = { menuOpen = true }) {
-                        Icon(Icons.Rounded.MoreVert, contentDescription = "More options", tint = Color.White.copy(alpha = 0.8f))
+                    IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(36.dp)) {
+                        Icon(Icons.Rounded.MoreVert, contentDescription = str(R.string.cd_more_options), tint = Color.White.copy(alpha = 0.7f))
                     }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         DropdownMenuItem(
-                            text = { Text("Play next") },
+                            text = { Text(str(R.string.menu_play_next)) },
                             onClick = { menuOpen = false; vm.playOnlineNext(song) },
                         )
                         DropdownMenuItem(
-                            text = { Text("Add to queue") },
+                            text = { Text(str(R.string.menu_add_to_queue)) },
                             onClick = { menuOpen = false; vm.addOnlineToQueue(song) },
                         )
-                        DropdownMenuItem(
-                            text = { Text("Download to library") },
-                            onClick = { menuOpen = false; actions.openDownload(song.url) },
-                        )
+                        if (!downloaded) {
+                            DropdownMenuItem(
+                                text = { Text(str(R.string.download_music)) },
+                                onClick = { menuOpen = false; onDownload() },
+                            )
+                        }
                     }
                 }
             }

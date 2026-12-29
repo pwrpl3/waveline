@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bedtime
-import androidx.compose.material.icons.rounded.Lyrics
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -71,13 +71,9 @@ fun LyricsMenu(
             enabled = enabled,
         ) {
             Icon(
-                Icons.Rounded.Lyrics,
-                contentDescription = if (showLyrics) str(R.string.lyrics_menu_hide) else str(R.string.lyrics_menu_show),
-                tint = when {
-                    !showLyrics -> Color.White.copy(alpha = 0.4f)
-                    delayMs != 0 -> WaveColors.Accent
-                    else -> Color.White
-                },
+                Icons.Rounded.Tune,
+                contentDescription = str(R.string.lyrics_delay_title),
+                tint = if (delayMs != 0) WaveColors.Accent else Color.White.copy(alpha = 0.7f),
             )
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {

@@ -231,4 +231,17 @@
     <string name="cd_previous">Previous</string>
     <string name="cd_play_pause">Play or pause</string>
     <string name="cd_next">Next</string>
+    <string name="cd_repeat">Repeat</string>
+    <string name="cd_queue">Queue</string>
+
+    <!-- Usability & Search -->
+    <string name="quick_shuffle_all">Shuffle all</string>
+    <string name="filter_library_placeholder">Filter your library…</string>
+    <string name="filter_playlist_placeholder">Find in playlist…</string>
+    <string name="downloaded">Downloaded</string>
+    <string name="search_youtube_for">Search YouTube for “%1$s”</string>
+    <string name="search_youtube_sub">Listen or download in one tap</string>
+    <string name="searching_youtube">Searching YouTube…</string>
+    <string name="search_youtube_empty">Nothing found on YouTube for “%1$s”.</string>
+    <string name="search_youtube_hint">Search for a song, or paste a YouTube video link.</string>
 </resources>

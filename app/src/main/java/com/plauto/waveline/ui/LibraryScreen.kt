@@ -20,14 +20,18 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.SelectAll
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -78,6 +82,7 @@ fun LibraryScreen(ui: PlayerUi, index: LibraryIndex, actions: AppActions) {
     var showImport by remember { mutableStateOf(false) }
     var selectMode by rememberSaveable { mutableStateOf(false) }
     var selectedIds by remember { mutableStateOf(emptySet<String>()) }
+    var filterQuery by rememberSaveable { mutableStateOf("") }
 
     if (showImport) {
         ImportSheet(
@@ -99,19 +104,31 @@ fun LibraryScreen(ui: PlayerUi, index: LibraryIndex, actions: AppActions) {
     val activeSelected = remember(selectedIds, byId) { selectedIds.filter { it in byId }.toSet() }
     if (activeSelected.size != selectedIds.size) selectedIds = activeSelected
 
+    val foldedQuery = remember(filterQuery) { TextFold.fold(filterQuery.trim()) }
+
     // "Recents" means: most recently changed playlists, most recently downloaded artists, albums and songs.
-    val playlists = remember(data.playlists, alphabetical) {
-        if (alphabetical) data.playlists.sortedBy { TextFold.fold(it.name) }
+    val playlists = remember(data.playlists, alphabetical, foldedQuery) {
+        val base = if (alphabetical) data.playlists.sortedBy { TextFold.fold(it.name) }
         else data.playlists.sortedByDescending { it.updatedAt }
+        if (foldedQuery.isEmpty()) base else base.filter { TextFold.fold(it.name).contains(foldedQuery) }
     }
-    val artists = remember(index, alphabetical) {
-        if (alphabetical) index.artists else index.artists.sortedByDescending { a -> a.tracks.maxOf { it.addedAt } }
+    val artists = remember(index, alphabetical, foldedQuery) {
+        val base = if (alphabetical) index.artists else index.artists.sortedByDescending { a -> a.tracks.maxOf { it.addedAt } }
+        if (foldedQuery.isEmpty()) base else base.filter { TextFold.fold(it.name).contains(foldedQuery) }
     }
-    val albums = remember(index, alphabetical) {
-        if (alphabetical) index.albums else index.albums.sortedByDescending { a -> a.tracks.maxOf { it.addedAt } }
+    val albums = remember(index, alphabetical, foldedQuery) {
+        val base = if (alphabetical) index.albums else index.albums.sortedByDescending { a -> a.tracks.maxOf { it.addedAt } }
+        if (foldedQuery.isEmpty()) base else base.filter {
+            TextFold.fold(it.name).contains(foldedQuery) || TextFold.fold(it.artist).contains(foldedQuery)
+        }
     }
-    val songs: List<Track> = remember(ui.library, alphabetical) {
-        if (alphabetical) ui.library.sortedBy { TextFold.fold(it.title) } else ui.library.sortedByDescending { it.addedAt }
+    val songs: List<Track> = remember(ui.library, alphabetical, foldedQuery) {
+        val base = if (alphabetical) ui.library.sortedBy { TextFold.fold(it.title) } else ui.library.sortedByDescending { it.addedAt }
+        if (foldedQuery.isEmpty()) base else base.filter {
+            TextFold.fold(it.title).contains(foldedQuery) ||
+                TextFold.fold(it.artist).contains(foldedQuery) ||
+                TextFold.fold(it.album).contains(foldedQuery)
+        }
     }
     val songIds = remember(songs) { songs.map { it.id } }
 
@@ -145,6 +162,21 @@ fun LibraryScreen(ui: PlayerUi, index: LibraryIndex, actions: AppActions) {
                     },
                 ) {
                     Icon(Icons.Rounded.SelectAll, contentDescription = str(R.string.select_all), tint = Color.White)
+                }
+                IconButton(
+                    enabled = selectedIds.isNotEmpty(),
+                    onClick = {
+                        val picked = songs.filter { it.id in selectedIds }.map { it.id }
+                        picked.asReversed().forEach { vm.playNext(it) }
+                        selectMode = false
+                        selectedIds = emptySet()
+                    },
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Rounded.PlaylistPlay,
+                        contentDescription = str(R.string.menu_play_next),
+                        tint = if (selectedIds.isNotEmpty()) Color.White else WaveColors.TextSecondary,
+                    )
                 }
                 IconButton(
                     enabled = selectedIds.isNotEmpty(),
@@ -263,11 +295,49 @@ fun LibraryScreen(ui: PlayerUi, index: LibraryIndex, actions: AppActions) {
         }
 
         if (!selectMode) {
+            // Quick-action pill bar
             Row(
                 Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (ui.library.isNotEmpty()) {
+                    QuickActionPill(
+                        label = str(R.string.quick_shuffle_all),
+                        icon = Icons.Rounded.Shuffle,
+                        accent = true,
+                        onClick = {
+                            vm.playAll(ui.library.map { it.id }, shuffle = true, PlaySource(PlaySource.Kind.Songs))
+                        },
+                    )
+                }
+                QuickActionPill(
+                    label = str(R.string.download_music),
+                    icon = Icons.Rounded.Download,
+                    onClick = { actions.openDownload("") },
+                )
+                QuickActionPill(
+                    label = str(R.string.import_playlist),
+                    icon = Icons.Rounded.FileDownload,
+                    onClick = { showImport = true },
+                )
+            }
+
+            if (ui.library.isNotEmpty()) {
+                InlineFilterBar(
+                    query = filterQuery,
+                    onQueryChange = { filterQuery = it },
+                    placeholder = str(R.string.filter_library_placeholder),
+                )
+            }
+
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 for (option in LibraryFilter.entries) {
@@ -326,12 +396,14 @@ fun LibraryScreen(ui: PlayerUi, index: LibraryIndex, actions: AppActions) {
             val showEverything = filter == LibraryFilter.All && !selectMode
 
             if (showEverything || (filter == LibraryFilter.Playlists && !selectMode)) {
-                item(key = "liked") {
-                    ListRow(
-                        title = likedSongsLabel,
-                        subtitle = "$playlistLabel \u00B7 ${songCount(likedCount)}",
-                        onClick = { actions.navigate(Route.Liked) },
-                    ) { m -> LikedCover(m, cornerDp = 6) }
+                if (foldedQuery.isEmpty() || TextFold.fold(likedSongsLabel).contains(foldedQuery)) {
+                    item(key = "liked") {
+                        ListRow(
+                            title = likedSongsLabel,
+                            subtitle = "$playlistLabel \u00B7 ${songCount(likedCount)}",
+                            onClick = { actions.navigate(Route.Liked) },
+                        ) { m -> LikedCover(m, cornerDp = 6) }
+                    }
                 }
                 items(playlists, key = { "playlist/" + it.id }) { playlist ->
                     val tracks = remember(playlist.trackIds, byId) { playlist.trackIds.mapNotNull { byId[it] } }
@@ -341,7 +413,7 @@ fun LibraryScreen(ui: PlayerUi, index: LibraryIndex, actions: AppActions) {
                         onClick = { actions.navigate(Route.Playlist(playlist.id)) },
                     ) { m -> PlaylistCover(tracks, m, cornerDp = 6) }
                 }
-                if (playlists.isEmpty() && filter == LibraryFilter.Playlists) {
+                if (playlists.isEmpty() && filter == LibraryFilter.Playlists && foldedQuery.isEmpty()) {
                     item(key = "no-playlists") {
                         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                             EmptyHint(str(R.string.empty_playlists))
@@ -361,7 +433,7 @@ fun LibraryScreen(ui: PlayerUi, index: LibraryIndex, actions: AppActions) {
                         onClick = { actions.navigate(Route.Artist(artist.key)) },
                     ) { m -> CoverArt(artist.coverPath, m, cornerDp = 100, targetPx = 200) }
                 }
-                if (artists.isEmpty() && filter == LibraryFilter.Artists) {
+                if (artists.isEmpty() && filter == LibraryFilter.Artists && foldedQuery.isEmpty()) {
                     item(key = "no-artists") { EmptyHint(str(R.string.empty_artists)) }
                 }
             }
@@ -374,16 +446,16 @@ fun LibraryScreen(ui: PlayerUi, index: LibraryIndex, actions: AppActions) {
                         onClick = { actions.navigate(Route.Album(album.key)) },
                     ) { m -> PlaylistCover(album.tracks, m, cornerDp = 6) }
                 }
-                if (albums.isEmpty() && filter == LibraryFilter.Albums) {
+                if (albums.isEmpty() && filter == LibraryFilter.Albums && foldedQuery.isEmpty()) {
                     item(key = "no-albums") { EmptyHint(str(R.string.empty_albums)) }
                 }
             }
 
-            if (showEverything && playlists.isEmpty() && artists.isEmpty() && albums.isEmpty() && ui.loaded) {
+            if (showEverything && playlists.isEmpty() && artists.isEmpty() && albums.isEmpty() && ui.loaded && foldedQuery.isEmpty()) {
                 item(key = "nothing-yet") { EmptyHint(str(R.string.empty_library)) }
             }
 
-            if (filter == LibraryFilter.Songs || selectMode) {
+            if (filter == LibraryFilter.Songs || selectMode || (showEverything && foldedQuery.isNotEmpty())) {
                 items(songs, key = { "song/" + it.id }) { track ->
                     if (selectMode) {
                         val isSelected = track.id in selectedIds
@@ -428,10 +500,14 @@ fun LibraryScreen(ui: PlayerUi, index: LibraryIndex, actions: AppActions) {
                             ui = ui,
                             actions = actions,
                             onClick = { vm.playFrom(songIds, track.id, PlaySource(PlaySource.Kind.Songs)) },
+                            onLongClick = {
+                                selectMode = true
+                                selectedIds = setOf(track.id)
+                            },
                         )
                     }
                 }
-                if (songs.isEmpty() && ui.loaded) {
+                if (songs.isEmpty() && ui.loaded && foldedQuery.isEmpty()) {
                     item(key = "no-songs") { EmptyHint(str(R.string.empty_songs)) }
                 }
             }

@@ -90,6 +90,7 @@ class AppActions(
     val back: () -> Unit,
     val selectTab: (MainTab) -> Unit,
     val openDownload: (String) -> Unit,
+    val openImport: () -> Unit,
     val openAddToPlaylist: (List<String>) -> Unit,
     /** The Boolean says whether to open the playlist once it exists. */
     val openCreatePlaylist: (List<String>, Boolean) -> Unit,
@@ -181,6 +182,7 @@ fun MainScreen(vm: PlayerViewModel) {
             back = { if (nav.canPop) nav = nav.pop() },
             selectTab = { nav = nav.select(it) },
             openDownload = { sheet = AppSheet.Download(it) },
+            openImport = { sheet = AppSheet.Import("") },
             openAddToPlaylist = { sheet = AppSheet.AddToPlaylist(it) },
             openCreatePlaylist = { ids, openAfter -> sheet = AppSheet.CreatePlaylist(ids, openAfter) },
             openEditPlaylist = { sheet = AppSheet.EditPlaylist(it) },
@@ -225,6 +227,14 @@ fun MainScreen(vm: PlayerViewModel) {
             onSleepOff = vm::cancelSleep,
             onToggleLyrics = vm::toggleShowLyrics,
             onOpenEqualizer = { sheet = AppSheet.Equalizer },
+            onGoToArtist = {
+                ui.current?.let { track ->
+                    if (!track.isRemote) {
+                        playerOpen = false
+                        nav = nav.push(Route.Artist(LibraryIndex.artistKeyOf(track)))
+                    }
+                }
+            },
         )
     }
 
