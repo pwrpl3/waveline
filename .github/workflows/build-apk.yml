@@ -83,6 +83,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           INPUT_VERSION: ${{ inputs.version }}
           SHA: ${{ github.sha }}
+          RUN_NUMBER: ${{ github.run_number }}
         run: |
           set -euo pipefail
           release=false
@@ -92,6 +93,9 @@ jobs:
             release=true
           elif [ "$EVENT" = "workflow_dispatch" ] && [ -n "$INPUT_VERSION" ]; then
             version="${INPUT_VERSION#v}"
+            release=true
+          elif [ "$EVENT" = "push" ] && [ "$REF_TYPE" = "branch" ] && { [ "$REF_NAME" = "main" ] || [ "$REF_NAME" = "master" ]; }; then
+            version="1.0.${RUN_NUMBER}"
             release=true
           fi
 
