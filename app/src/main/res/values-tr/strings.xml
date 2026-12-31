@@ -247,4 +247,20 @@
     <string name="searching_youtube">YouTube’da aranıyor…</string>
     <string name="search_youtube_empty">YouTube’da “%1$s” için sonuç bulunamadı.</string>
     <string name="search_youtube_hint">Bir şarkı ara veya YouTube bağlantısı yapıştır.</string>
+
+    <!-- App updates -->
+    <string name="settings_check_updates">Uygulama güncellemeleri</string>
+    <string name="settings_check">Denetle</string>
+    <string name="update_checking">GitHub’da güncelleme kontrol ediliyor…</string>
+    <string name="update_up_to_date">Waveline’ın en son sürümünü kullanıyorsun.</string>
+    <string name="update_check_failed">Güncellemeler denetlenemedi. Bağlantını kontrol edip tekrar dene.</string>
+    <string name="update_available_title">Yeni sürüm mevcut</string>
+    <string name="update_download">İndir</string>
+    <string name="update_allow_and_download">İzin ver ve indir</string>
+    <string name="update_install">Yükle</string>
+    <string name="update_later">Sonra</string>
+    <string name="update_downloading">Güncelleme indiriliyor…</string>
+    <string name="update_downloading_progress">İndiriliyor %1$s / %2$s</string>
+    <string name="update_ready_to_install">İndirme tamamlandı. Waveline’ı güncellemek için Yükle’ye dokun.</string>
+    <string name="update_permission_hint">Bu güncellemeyi yüklemek için Android ayarlarında Waveline için “Bilinmeyen uygulamaları yükle” iznini aç.</string>
 </resources>

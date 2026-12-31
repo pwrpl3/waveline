@@ -466,7 +466,27 @@ fun SettingsScreen(ui: PlayerUi, actions: AppActions) {
             }
 
             item(key = "about") {
+                val upToDateMsg = str(R.string.update_up_to_date)
+                val checkFailedMsg = str(R.string.update_check_failed)
                 SettingsSection(str(R.string.settings_about)) {
+                    SettingsActionRow(
+                        title = str(R.string.settings_check_updates),
+                        subtitle = if (ui.appUpdate.checking) {
+                            str(R.string.update_checking)
+                        } else {
+                            "${str(R.string.app_name)} ${BuildConfig.VERSION_NAME}"
+                        },
+                        actionLabel = str(R.string.settings_check),
+                        enabled = !ui.appUpdate.checking && !ui.appUpdate.downloading,
+                        onAction = {
+                            vm.checkForAppUpdate(
+                                manual = true,
+                                upToDateMessage = upToDateMsg,
+                                failedMessage = checkFailedMsg,
+                            )
+                        },
+                    )
+                    SettingsDivider()
                     Column(
                         Modifier
                             .fillMaxWidth()

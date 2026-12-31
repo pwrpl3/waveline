@@ -17,6 +17,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import com.plauto.waveline.BuildConfig
 import com.plauto.waveline.PlaybackService
 import com.plauto.waveline.QueueExtras
 import com.plauto.waveline.SleepState
@@ -25,7 +26,9 @@ import com.plauto.waveline.WavelineApp
 import com.plauto.waveline.data.AccentColor
 import com.plauto.waveline.data.AppFont
 import com.plauto.waveline.data.AppLanguage
+import com.plauto.waveline.data.AppRelease
 import com.plauto.waveline.data.AppSettings
+import com.plauto.waveline.data.AppUpdater
 import com.plauto.waveline.data.AudioQuality
 import com.plauto.waveline.data.BackgroundTheme
 import com.plauto.waveline.data.BackupArchive
@@ -121,6 +124,19 @@ data class LyricsPickerUi(
 /** A backup being exported or imported. */
 data class BackupUi(val message: String, val cancellable: Boolean = true)
 
+/** In-app GitHub Release update check & APK download state. */
+data class AppUpdateUi(
+    val checking: Boolean = false,
+    val release: AppRelease? = null,
+    val visible: Boolean = false,
+    val downloading: Boolean = false,
+    val downloadedBytes: Long = 0L,
+    val totalBytes: Long = 0L,
+    val apkPath: String? = null,
+    val installRequested: Boolean = false,
+    val error: String? = null,
+)
+
 /** One slot of the player queue as the UI sees it. [index] is the position in the player's playlist. */
 data class QueueEntry(val index: Int, val track: Track, val source: QueueSource)
 
@@ -161,6 +177,7 @@ data class PlayerUi(
     val downloadSearch: OnlineSearchUi = OnlineSearchUi(),
     val settings: AppSettings = AppSettings(),
     val storage: StorageStats = StorageStats(),
+    val appUpdate: AppUpdateUi = AppUpdateUi(),
 ) {
     /** Lyrics timing offset of the current song. Each song keeps its own. */
     val syncDelayMs: Int get() = current?.let { userData.lyricDelay(it.id) } ?: 0
@@ -191,6 +208,9 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     private var downloadSearchJob: Job? = null
     private var backupJob: Job? = null
     private var pickerJob: Job? = null
+    private var appUpdateCheckJob: Job? = null
+    private var appUpdateDownloadJob: Job? = null
+    private val appUpdateCancelled = AtomicBoolean(false)
 
     private var lastDownloadId = 0L
     /** One per running download, so cancelling one never touches another. */
@@ -264,6 +284,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 withContext(Dispatchers.IO) { runCatching { app.userData.save(snapshot) } }
             }
         }
+        checkForAppUpdate(manual = false)
     }
 
     // ------------------------------------------------------------------------------------
@@ -1817,6 +1838,139 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     private fun dirSizeBytes(dir: java.io.File): Long =
         dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+
+    // ------------------------------------------------------------------------------------
+    // GitHub Release app update check & APK download
+    // ------------------------------------------------------------------------------------
+
+    fun checkForAppUpdate(manual: Boolean = false, upToDateMessage: String? = null, failedMessage: String? = null) {
+        if (appUpdateCheckJob?.isActive == true) return
+        appUpdateCheckJob = viewModelScope.launch {
+            _ui.update { it.copy(appUpdate = it.appUpdate.copy(checking = true)) }
+            try {
+                val latest = withContext(Dispatchers.IO) {
+                    AppUpdater.fetchLatestRelease(BuildConfig.VERSION_NAME)
+                }
+                val isNewer = latest != null && AppUpdater.isNewer(
+                    remote = latest,
+                    currentVersion = BuildConfig.VERSION_NAME,
+                    buildTimeMs = BuildConfig.BUILD_TIME_MS,
+                )
+                if (isNewer && latest != null) {
+                    _ui.update { state ->
+                        val prev = state.appUpdate
+                        val sameRelease = prev.release?.tagName == latest.tagName
+                        state.copy(
+                            appUpdate = AppUpdateUi(
+                                checking = false,
+                                release = latest,
+                                visible = true,
+                                downloading = if (sameRelease) prev.downloading else false,
+                                downloadedBytes = if (sameRelease) prev.downloadedBytes else 0L,
+                                totalBytes = latest.apkSizeBytes,
+                                apkPath = if (sameRelease) prev.apkPath else null,
+                                installRequested = false,
+                                error = null,
+                            ),
+                        )
+                    }
+                } else {
+                    _ui.update { it.copy(appUpdate = it.appUpdate.copy(checking = false)) }
+                    if (manual && !upToDateMessage.isNullOrBlank()) {
+                        postMessage(upToDateMessage)
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _ui.update { it.copy(appUpdate = it.appUpdate.copy(checking = false)) }
+                if (manual) {
+                    postMessage(failedMessage ?: e.message ?: "Couldn't check for updates")
+                }
+            }
+        }
+    }
+
+    fun downloadAppUpdate() {
+        val release = _ui.value.appUpdate.release ?: return
+        if (appUpdateDownloadJob?.isActive == true) return
+        appUpdateCancelled.set(false)
+        _ui.update {
+            it.copy(
+                appUpdate = it.appUpdate.copy(
+                    visible = true,
+                    downloading = true,
+                    downloadedBytes = 0L,
+                    totalBytes = release.apkSizeBytes,
+                    apkPath = null,
+                    installRequested = false,
+                    error = null,
+                ),
+            )
+        }
+        appUpdateDownloadJob = viewModelScope.launch {
+            try {
+                val apkFile = withContext(Dispatchers.IO) {
+                    AppUpdater.downloadApk(
+                        release = release,
+                        updatesDir = app.paths.appUpdates,
+                        userAgentVersion = BuildConfig.VERSION_NAME,
+                        isCancelled = { appUpdateCancelled.get() },
+                        onProgress = { done, total ->
+                            _ui.update { state ->
+                                state.copy(
+                                    appUpdate = state.appUpdate.copy(
+                                        downloadedBytes = done,
+                                        totalBytes = if (total > 0L) total else state.appUpdate.totalBytes,
+                                    ),
+                                )
+                            }
+                        },
+                    )
+                }
+                _ui.update {
+                    it.copy(
+                        appUpdate = it.appUpdate.copy(
+                            downloading = false,
+                            apkPath = apkFile.absolutePath,
+                            installRequested = true,
+                            error = null,
+                        ),
+                    )
+                }
+            } catch (e: CancellationException) {
+                _ui.update { it.copy(appUpdate = it.appUpdate.copy(downloading = false)) }
+                throw e
+            } catch (e: InterruptedException) {
+                _ui.update { it.copy(appUpdate = it.appUpdate.copy(downloading = false, error = null)) }
+            } catch (e: Exception) {
+                _ui.update {
+                    it.copy(
+                        appUpdate = it.appUpdate.copy(
+                            downloading = false,
+                            error = e.message ?: "Download failed",
+                        ),
+                    )
+                }
+            }
+        }
+    }
+
+    fun cancelAppUpdateDownload() {
+        appUpdateCancelled.set(true)
+        appUpdateDownloadJob?.cancel()
+        appUpdateDownloadJob = null
+        _ui.update { it.copy(appUpdate = it.appUpdate.copy(downloading = false, error = null)) }
+    }
+
+    fun consumeAppUpdateInstallRequest() {
+        _ui.update { it.copy(appUpdate = it.appUpdate.copy(installRequested = false)) }
+    }
+
+    fun dismissAppUpdate() {
+        if (_ui.value.appUpdate.downloading) cancelAppUpdateDownload()
+        _ui.update { it.copy(appUpdate = it.appUpdate.copy(visible = false, installRequested = false)) }
+    }
 
     private companion object {
         const val PREF_LAST_TRACK = "last_track_id"

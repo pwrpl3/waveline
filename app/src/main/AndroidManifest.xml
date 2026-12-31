@@ -13,6 +13,9 @@
     <!-- Android 13+: runtime permission for the playback notification (requested in MainActivity). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Android 8.0+ (API 26+): needed to install downloaded Waveline release APKs from GitHub. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <!-- Legacy Android 7–9 (API 24–28): needed only for "Save to Music folder" before scoped storage. -->
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
@@ -73,5 +76,15 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/waveline_widget_info" />
         </receiver>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 </manifest>

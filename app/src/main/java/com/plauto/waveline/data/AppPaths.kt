@@ -20,6 +20,9 @@ class AppPaths(context: Context) {
     /** Where hot-swapped yt-dlp releases are unpacked (see ytdl_bridge.update). */
     val ytdlpUpdates: File = File(context.filesDir, "ytdlp_updates").also { it.mkdirs() }
 
+    /** Where downloaded Waveline release APKs are staged before launching the system installer. */
+    val appUpdates: File = File(context.cacheDir, "updates").also { it.mkdirs() }
+
     val libraryFile: File = File(context.filesDir, "library.json")
 
     /** The player queue, restored on the next launch. */

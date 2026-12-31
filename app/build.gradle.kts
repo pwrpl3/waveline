@@ -16,6 +16,7 @@ android {
         // CI passes -PversionCode / -PversionName (see .github/workflows/build-apk.yml); local builds use these defaults.
         versionCode = (project.findProperty("versionCode") as String?)?.toIntOrNull() ?: 1
         versionName = (project.findProperty("versionName") as String?) ?: "1.0.0"
+        buildConfigField("long", "BUILD_TIME_MS", "${System.currentTimeMillis()}L")
 
         // Target 64-bit ARM phones only (drops x86_64 emulator/Chromebook native libs to save ~25-30 MB).
         ndk {

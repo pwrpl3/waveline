@@ -323,6 +323,14 @@ fun MainScreen(vm: PlayerViewModel) {
             )
         }
 
+        AppUpdateDialog(
+            update = ui.appUpdate,
+            onDownload = vm::downloadAppUpdate,
+            onCancelDownload = vm::cancelAppUpdateDownload,
+            onConsumeInstallRequest = vm::consumeAppUpdateInstallRequest,
+            onDismiss = vm::dismissAppUpdate,
+        )
+
         Sheets(
             sheet = sheet,
             ui = ui,
